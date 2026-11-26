@@ -6,6 +6,7 @@ import { Table, Th, Td, Tr } from '../ui/Table';
 import { LoadingBlock, ErrorBlock } from '../ui/DataStates';
 import AdapterSaisieModal from './AdapterSaisieModal';
 import AjouterHeuresDirectionModal from './AjouterHeuresDirectionModal';
+import SeancesAEncoder from './SeancesAEncoder';
 import LisserMoisModal from './LisserMoisModal';
 import ValiderLotModal from './ValiderLotModal';
 import VersionsMois from './VersionsMois';
@@ -301,7 +302,7 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
           {sf && !sf.possible && sf.raison_impossible === 'aucune_heure' && (
             <p style={{ color: 'var(--c-text-2)', fontSize: 13 }}>Aucune heure encodée : rien à soumettre.</p>
           )}
-          {d.resume?.alertes.filter((a) => !['depassement', 'brouillon_non_soumis'].includes(a.code)).map((a) => <Banner key={a.code} tone="warning">{a.libelle}</Banner>)}
+          {d.resume?.alertes.filter((a) => !['depassement', 'brouillon_non_soumis', 'seances_a_encoder'].includes(a.code)).map((a) => <Banner key={a.code} tone="warning">{a.libelle}</Banner>)}
           {nbDepassements > 0 && (
             <Banner
               tone="warning"
@@ -316,6 +317,15 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
           {d.lignes.some((t) => t.statut_validation !== 'brouillon') && (
             <VersionsMois professeurId={professeurId} annee={annee} mois={moisNum} rafraichir={d} />
           )}
+
+          <SeancesAEncoder
+            professeurId={professeurId}
+            prenom={d.professeur.nom.split(' ')[0]}
+            annee={annee}
+            mois={moisNum}
+            etat={d.encodage_seances}
+            onDone={recharger}
+          />
 
           <div className="detail-grid">
             <div>

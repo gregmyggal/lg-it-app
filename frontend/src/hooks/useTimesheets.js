@@ -219,3 +219,8 @@ export function usePresenceNotes(annee, mois, professeurIds) {
 export function ajouterHeuresDirection(professeurId, payload) {
   return client.post(`/professeurs/${professeurId}/timesheets-mois/ajouter-heures`, payload).then((res) => res.data);
 }
+
+/** TS-08 : la direction ou l'admin encode, au nom du professeur, des séances allouées sans heures (motif commun, brouillon). */
+export function encoderSeancesDirection(professeurId, payload) {
+  return client.post(`/professeurs/${professeurId}/timesheets-mois/encoder-seances`, payload).then((res) => res.data);
+}

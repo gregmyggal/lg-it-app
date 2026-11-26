@@ -85,6 +85,7 @@ class TimesheetDetailMoisController extends Controller
             'notes_internes' => app(\App\Services\TimesheetNoteService::class)->pourMois($professeur, (int) $v['annee'], (int) $v['mois'], $request->user()),
             'soumission_forcee' => app(\App\Services\TimesheetSoumissionForceeService::class)->etat($professeur, (int) $v['annee'], (int) $v['mois']),
             'ajout_heures' => app(\App\Services\TimesheetAjoutDirectionService::class)->etat($professeur, (int) $v['annee'], (int) $v['mois']),
+            'encodage_seances' => app(\App\Services\TimesheetEncodageDirectionService::class)->etat($professeur, (int) $v['annee'], (int) $v['mois']),
             'remise_brouillon' => app(\App\Services\TimesheetConfirmationService::class)->etatRemiseBrouillon($professeur, (int) $v['annee'], (int) $v['mois']),
             'signature' => ($sig = $signatures->derniere($professeur, (int) $v['annee'], (int) $v['mois'])) ? $signatures->preuve($sig, $request->user()) : null,
             'pdf' => [

@@ -48,6 +48,7 @@ class TimesheetSyntheseMoisService
             ->get()
             ->groupBy('professeur_id');
         $sansHeures = $this->sessionsSansHeures($debut, $fin);
+        $aEncoder = app(TimesheetEncodageDirectionService::class)->comptes($debut->toDateString(), $fin->toDateString());
 
         $ids = $saisies->keys()->merge($sansHeures->keys())->unique()->values();
         $professeurs = Professeur::whereIn('id', $ids)->get()->keyBy('id');
@@ -61,7 +62,7 @@ class TimesheetSyntheseMoisService
         $employeurs = $lecteur ? $this->employeurs->resoudre($ids, $annee, $mois) : [];
         $verrous = $lecteur ? $this->employeurs->verrous($ids, $annee, $mois) : [];
 
-        $lignes = $ids->map(function (int $id) use ($lecteur, $employeurs, $verrous, $saisies, $sansHeures, $professeurs, $tarifs, $audits, $plafondJour, $plafondAn, $totauxAnnuels) {
+        $lignes = $ids->map(function (int $id) use ($lecteur, $employeurs, $verrous, $saisies, $sansHeures, $aEncoder, $professeurs, $tarifs, $audits, $plafondJour, $plafondAn, $totauxAnnuels) {
             $prof = $professeurs[$id];
             $lignes = $saisies->get($id, collect());
             $tarifsProf = $tarifs->get($id, collect());
@@ -86,6 +87,10 @@ class TimesheetSyntheseMoisService
             if ($nbSans > 0) {
                 $alertes[] = ['code' => 'sessions_sans_heures', 'nombre' => $nbSans, 'libelle' => "{$nbSans} session(s) sans heures"];
             }
+            $nbAVenir = (int) $aEncoder->get($id, 0) - $nbSans;
+            if ($nbAVenir > 0) {
+                $alertes[] = ['code' => 'seances_a_encoder', 'nombre' => $nbAVenir, 'libelle' => "{$nbAVenir} séance(s) à venir à encoder"];
+            }
             if (blank($prof->compte_bancaire)) {
                 $alertes[] = ['code' => 'compte_bancaire_manquant', 'nombre' => 1, 'libelle' => 'Compte bancaire manquant'];
             }
@@ -107,6 +112,7 @@ class TimesheetSyntheseMoisService
                 'heures_animation' => round((float) $lignes->whereIn('type_activite', ['animation', 'cours'])->sum('nombre_heures'), 2),
                 'heures_preparation' => round((float) $lignes->where('type_activite', 'preparation')->sum('nombre_heures'), 2),
                 'total_eur' => round((float) $montants->sum(), 2),
+                'seances_a_encoder' => (int) $aEncoder->get($id, 0),
                 'lignes' => $lignes->count(),
                 'lignes_soumises' => $lignes->where('statut_validation', Timesheet::STATUT_SOUMIS)->count(),
                 'lignes_ajustees' => $auditsProf->pluck('timesheet_id')->unique()->count(),
