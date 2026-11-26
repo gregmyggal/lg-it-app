@@ -224,3 +224,8 @@ export function ajouterHeuresDirection(professeurId, payload) {
 export function encoderSeancesDirection(professeurId, payload) {
   return client.post(`/professeurs/${professeurId}/timesheets-mois/encoder-seances`, payload).then((res) => res.data);
 }
+
+/** TS-09 : suppression d'une ligne en brouillon par la direction ou l'admin (motif obligatoire, trace conservée). */
+export function supprimerSaisieDirection(id, motif) {
+  return client.post(`/timesheets/${id}/supprimer-direction`, { motif });
+}

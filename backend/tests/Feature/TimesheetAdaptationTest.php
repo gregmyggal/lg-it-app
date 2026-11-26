@@ -71,13 +71,48 @@ class TimesheetAdaptationTest extends TestCase
         $this->assertSame('animation', $t->fresh()->type_activite);
     }
 
-    public function test_brouillon_et_genere_ne_sont_pas_adaptables(): void
+    public function test_une_ligne_en_brouillon_est_adaptable_par_le_staff_sans_notification_mais_pas_une_ligne_generee(): void
+    {
+        $this->actingAsRole('directeur');
+        $t = $this->saisie('brouillon');
+        $this->postJson("/api/timesheets/{$t->id}/adapter", ['nombre_heures' => 2, 'motif' => 'Corrigé après remise en brouillon'])->assertOk();
+        $this->assertEquals(2.0, $t->fresh()->nombre_heures);
+        $this->assertSame(0, $t->professeur->user->notifications()->count());
+
+        $g = $this->saisie('genere');
+        $this->postJson("/api/timesheets/{$g->id}/adapter", ['nombre_heures' => 2, 'motif' => 'test'])->assertForbidden();
+    }
+
+    public function test_la_direction_supprime_une_ligne_en_brouillon_avec_motif_et_la_trace_survit(): void
+    {
+        $user = $this->actingAsRole('directeur');
+        $t = $this->saisie('brouillon');
+        $prof = $t->professeur_id;
+
+        $this->postJson("/api/timesheets/{$t->id}/supprimer-direction", ['motif' => ''])->assertStatus(422);
+        $this->postJson("/api/timesheets/{$t->id}/supprimer-direction", ['motif' => 'Saisie en double'])->assertNoContent();
+
+        $this->assertNull(Timesheet::find($t->id));
+        $audit = TimesheetAudit::where('action', 'suppression_direction')->firstOrFail();
+        $this->assertNull($audit->timesheet_id);
+        $this->assertSame($user->id, $audit->user_id);
+        $this->assertSame('Saisie en double', $audit->motif);
+        $this->assertSame('2026-10-10', $audit->avant['date_prestation']);
+
+        $d = $this->getJson("/api/professeurs/{$prof}/timesheets-mois?annee=2026&mois=10")->assertOk();
+        $this->assertSame('suppression_direction', $d->json('historique.0.action'));
+    }
+
+    public function test_la_suppression_directe_est_refusee_hors_brouillon_et_aux_professeurs(): void
     {
         $this->actingAsRole('admin');
-        foreach (['brouillon', 'genere'] as $statut) {
-            $t = $this->saisie($statut);
-            $this->postJson("/api/timesheets/{$t->id}/adapter", ['nombre_heures' => 2, 'motif' => 'test'])->assertForbidden();
-        }
+        $s = $this->saisie('soumis');
+        $this->postJson("/api/timesheets/{$s->id}/supprimer-direction", ['motif' => 'test'])->assertForbidden();
+
+        $b = $this->saisie('brouillon');
+        $this->actingAsRole('professeur');
+        $this->postJson("/api/timesheets/{$b->id}/supprimer-direction", ['motif' => 'test'])->assertForbidden();
+        $this->assertNotNull(Timesheet::find($b->id));
     }
 
     public function test_la_date_reste_dans_le_mois_et_n_est_pas_modifiable_sur_une_saisie_de_session(): void

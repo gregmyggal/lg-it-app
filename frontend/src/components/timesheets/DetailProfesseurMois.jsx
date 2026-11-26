@@ -6,6 +6,7 @@ import { Table, Th, Td, Tr } from '../ui/Table';
 import { LoadingBlock, ErrorBlock } from '../ui/DataStates';
 import AdapterSaisieModal from './AdapterSaisieModal';
 import AjouterHeuresDirectionModal from './AjouterHeuresDirectionModal';
+import SupprimerSaisieModal from './SupprimerSaisieModal';
 import SeancesAEncoder from './SeancesAEncoder';
 import LisserMoisModal from './LisserMoisModal';
 import ValiderLotModal from './ValiderLotModal';
@@ -36,6 +37,7 @@ const LIBELLE_CHAMP = { nombre_heures: 'Heures', date_prestation: 'Date', type_a
 
 function texteAudit(h) {
   if (h.action === 'ajout_direction') return `Heures ajoutées par la direction : ${LIBELLE_TYPE[h.apres.type_activite] || h.apres.type_activite} ${formatHeures(h.apres.nombre_heures)}`;
+  if (h.action === 'suppression_direction') return `Ligne supprimée par la direction : ${LIBELLE_TYPE[h.avant.type_activite] || h.avant.type_activite} ${formatHeures(h.avant.nombre_heures)} du ${formatDateCourte(h.avant.date_prestation)}`;
   if (h.action === 'soumission_forcee') return 'Mois soumis par la direction à la place du professeur';
   if (h.action === 'remise_brouillon') return 'Remise en brouillon par la direction';
   if (h.action === 'contestation') return 'Contestation du professeur';
@@ -98,6 +100,7 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
   const [annee, moisNum] = mois.split('-').map(Number);
   const detail = useDetailMois(professeurId, annee, moisNum);
   const [adapter, setAdapter] = useState(null);
+  const [supprimer, setSupprimer] = useState(null);
   const [lisser, setLisser] = useState(undefined); // undefined = fermé, null = auto, objet = saisie (manuel)
   const [valider, setValider] = useState(false);
   const [deverrouillage, setDeverrouillage] = useState(null); // null = fermé, sinon motif
@@ -358,8 +361,11 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
                           {t.can?.adapt && (
                             <>
                               <AdminButton variant="secondary" size="sm" onClick={() => setAdapter(t)}>Adapter</AdminButton>
-                              <AdminButton variant="secondary" size="sm" onClick={() => setLisser(t)}>Lisser</AdminButton>
+                              {t.statut_validation !== 'brouillon' && <AdminButton variant="secondary" size="sm" onClick={() => setLisser(t)}>Lisser</AdminButton>}
                             </>
+                          )}
+                          {t.can?.delete_direction && (
+                            <AdminButton variant="secondary" size="sm" onClick={() => setSupprimer(t)}>Supprimer</AdminButton>
                           )}
                           {(() => {
                             const note = d.notes_internes?.lignes?.[t.id];
@@ -577,6 +583,7 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
               onClose={() => setForcer(false)}
             />
           )}
+          {supprimer && <SupprimerSaisieModal saisie={supprimer} onClose={() => setSupprimer(null)} onDone={(m) => { setSupprimer(null); recharger(m); }} />}
           {adapter && <AdapterSaisieModal saisie={adapter} onClose={() => setAdapter(null)} onDone={recharger} />}
           {lisser !== undefined && (
             <LisserMoisModal professeurId={professeurId} annee={annee} mois={moisNum} saisie={lisser || undefined} onClose={() => setLisser(undefined)} onDone={recharger} />

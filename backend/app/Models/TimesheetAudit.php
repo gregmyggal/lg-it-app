@@ -31,6 +31,9 @@ class TimesheetAudit extends Model
     /** TS-07 : heures ajoutées par la direction/admin au mois en brouillon d'un professeur (motif = commentaire de la ligne). */
     public const ACTION_AJOUT_DIRECTION = 'ajout_direction';
 
+    /** Ligne supprimée par la direction/admin (mois en brouillon) ; `avant` garde le contenu de la ligne, motif obligatoire. */
+    public const ACTION_SUPPRESSION_DIRECTION = 'suppression_direction';
+
     /** CLS-08 : heure détachée de sa séance lors de la suppression forcée de la classe. */
     public const ACTION_CLASSE_SUPPRIMEE = 'classe_supprimee';
 

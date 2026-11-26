@@ -42,6 +42,7 @@ class TimesheetResource extends JsonResource
                 'delete' => (bool) $user?->can('delete', $this->resource),
                 'validate' => (bool) $user?->can('validateEntry', $this->resource),
                 'adapt' => (bool) $user?->can('adapt', $this->resource),
+                'delete_direction' => (bool) $user?->can('deleteAsStaff', $this->resource),
             ],
         ];
     }

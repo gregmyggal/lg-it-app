@@ -25,8 +25,8 @@ class TimesheetAdaptationService
         return DB::transaction(function () use ($timesheet, $auteur, $changements, $motif) {
             $timesheet = Timesheet::lockForUpdate()->findOrFail($timesheet->id);
 
-            if (! in_array($timesheet->statut_validation, [Timesheet::STATUT_SOUMIS, Timesheet::STATUT_CONFIRME, Timesheet::STATUT_CONTESTE], true)) {
-                throw RegleMetierException::invalide('Seules les saisies soumises, confirmées ou contestées peuvent être adaptées.');
+            if (! in_array($timesheet->statut_validation, [Timesheet::STATUT_BROUILLON, Timesheet::STATUT_SOUMIS, Timesheet::STATUT_CONFIRME, Timesheet::STATUT_CONTESTE], true)) {
+                throw RegleMetierException::invalide('Les saisies générées (PDF) ne peuvent pas être adaptées.');
             }
 
             if (isset($changements['date_prestation'])) {
@@ -75,6 +75,36 @@ class TimesheetAdaptationService
             $this->versions->actualiserValidee($timesheet->professeur, (int) $timesheet->date_prestation->format('Y'), (int) $timesheet->date_prestation->format('n'), $auteur);
 
             return $timesheet;
+        });
+    }
+
+    /**
+     * TS-09 : suppression d'une ligne EN BROUILLON par la direction/admin. La trace (contenu de la ligne + motif) survit
+     * à la ligne : `timesheet_id` passe à NULL.
+     */
+    public function supprimer(Timesheet $timesheet, User $auteur, string $motif): void
+    {
+        DB::transaction(function () use ($timesheet, $auteur, $motif) {
+            $timesheet = Timesheet::lockForUpdate()->findOrFail($timesheet->id);
+            if ($timesheet->statut_validation !== Timesheet::STATUT_BROUILLON) {
+                throw RegleMetierException::invalide('Seule une ligne en brouillon peut être supprimée : remettez d\'abord le mois en brouillon.');
+            }
+
+            TimesheetAudit::create([
+                'timesheet_id' => $timesheet->id,
+                'professeur_id' => $timesheet->professeur_id,
+                'user_id' => $auteur->id,
+                'action' => TimesheetAudit::ACTION_SUPPRESSION_DIRECTION,
+                'avant' => [
+                    'date_prestation' => $timesheet->date_prestation->toDateString(),
+                    'type_activite' => $timesheet->type_activite,
+                    'nombre_heures' => round((float) $timesheet->nombre_heures, 2),
+                    'course_session_id' => $timesheet->course_session_id,
+                ],
+                'apres' => [],
+                'motif' => $motif,
+            ]);
+            $timesheet->delete();
         });
     }
 

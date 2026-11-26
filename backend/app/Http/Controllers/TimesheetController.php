@@ -119,9 +119,22 @@ class TimesheetController extends Controller
         ]);
 
         $saisie = $service->adapter($timesheet, $request->user(), collect($data)->except('motif')->all(), $data['motif']);
-        $notifier->siMoisAConfirmer($saisie->professeur, (int) $saisie->date_prestation->format('Y'), (int) $saisie->date_prestation->format('n'));
+        if ($saisie->statut_validation !== Timesheet::STATUT_BROUILLON) {
+            $notifier->siMoisAConfirmer($saisie->professeur, (int) $saisie->date_prestation->format('Y'), (int) $saisie->date_prestation->format('n'));
+        }
 
         return new TimesheetResource($saisie->load('professeur', 'cours', 'session.classe', 'session.classePeriode.cours', 'session.classePeriode.periode'));
+    }
+
+    // TS-09 : suppression d'une ligne en brouillon par le directeur/admin, motif obligatoire.
+    public function supprimerParDirection(Request $request, Timesheet $timesheet, TimesheetAdaptationService $service)
+    {
+        Gate::authorize('deleteAsStaff', $timesheet);
+
+        $data = $request->validate(['motif' => ['required', 'string', 'min:3', 'max:1000']]);
+        $service->supprimer($timesheet, $request->user(), $data['motif']);
+
+        return response()->noContent();
     }
 
     // TS-01 T1 : historique des adaptations d'une saisie (staff).

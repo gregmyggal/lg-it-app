@@ -57,12 +57,15 @@ class TimesheetDetailMoisController extends Controller
             ->values();
 
         $historique = TimesheetAudit::with('auteur:id,name', 'timesheet:id,date_prestation,type_activite')
-            ->whereIn('timesheet_id', $lignes->pluck('id'))
+            ->where(fn ($q) => $q->whereIn('timesheet_id', $lignes->pluck('id'))
+                // TS-09 : lignes supprimées par la direction (timesheet_id nul), rattachées au mois par la date de la ligne.
+                ->orWhere(fn ($s) => $s->where('professeur_id', $professeur->id)->where('action', TimesheetAudit::ACTION_SUPPRESSION_DIRECTION)
+                    ->whereBetween('avant->date_prestation', [$debut->toDateString(), $fin->toDateString()])))
             ->latest('id')->get()
             ->map(fn (TimesheetAudit $a) => [
                 'id' => $a->id,
                 'timesheet_id' => $a->timesheet_id,
-                'date_prestation' => $a->timesheet?->date_prestation?->toDateString(),
+                'date_prestation' => $a->timesheet?->date_prestation?->toDateString() ?? ($a->avant['date_prestation'] ?? null),
                 'action' => $a->action,
                 'avant' => $a->avant,
                 'apres' => $a->apres,

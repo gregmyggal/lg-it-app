@@ -25,7 +25,7 @@ function formatValeur(champ, v) {
 }
 
 /**
- * Adaptation d'une saisie soumise ou confirmée par le directeur/admin (TS-01 T1) : heures, type, et date pour une
+ * Adaptation d'une saisie (brouillon, soumise ou confirmée) par le directeur/admin (TS-01 T1) : heures, type, et date pour une
  * saisie libre. Motif obligatoire, aperçu avant/après, historique des adaptations. Le serveur reste l'autorité.
  */
 export default function AdapterSaisieModal({ saisie, onClose, onDone }) {

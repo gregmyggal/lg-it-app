@@ -69,7 +69,13 @@ class TimesheetPolicy
     public function adapt(User $user, Timesheet $timesheet): bool
     {
         return $user->isStaff()
-            && in_array($timesheet->statut_validation, [Timesheet::STATUT_SOUMIS, Timesheet::STATUT_CONFIRME, Timesheet::STATUT_CONTESTE], true);
+            && in_array($timesheet->statut_validation, [Timesheet::STATUT_BROUILLON, Timesheet::STATUT_SOUMIS, Timesheet::STATUT_CONFIRME, Timesheet::STATUT_CONTESTE], true);
+    }
+
+    // TS-09 : le directeur et l'admin suppriment une ligne en brouillon d'un professeur (motif obligatoire, trace conservée).
+    public function deleteAsStaff(User $user, Timesheet $timesheet): bool
+    {
+        return $user->isStaff() && $timesheet->statut_validation === Timesheet::STATUT_BROUILLON;
     }
 
     public function viewHistory(User $user, Timesheet $timesheet): bool
