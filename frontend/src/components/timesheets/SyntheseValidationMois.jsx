@@ -55,6 +55,7 @@ export default function SyntheseValidationMois({ mois, onMoisChange, onOuvrir, o
   const saisies = useListeSaisies({ date_from: `${mois}-01`, date_to: `${mois}-${String(dernierJour(annee, moisNum)).padStart(2, '0')}` });
   const [recherche, setRecherche] = useState('');
   const [statut, setStatut] = useState('');
+  const [aEncoder, setAEncoder] = useState(false); // TS-08 : uniquement les professeurs avec des séances à encoder
   const [employeurFiltre, setEmployeurFiltre] = useState('');
   const employeurs = useEmployeurs();
   const [definition, setDefinition] = useState(null); // null = fermé, sinon 'choisir' | 'reprendre'
@@ -70,8 +71,9 @@ export default function SyntheseValidationMois({ mois, onMoisChange, onOuvrir, o
 
   const lignes = useMemo(() => (synthese.data?.professeurs || []).filter((l) => (
     (!statut || l.statut_mois === statut)
+    && (!aEncoder || l.seances_a_encoder > 0)
     && (!recherche || l.professeur.toLowerCase().includes(recherche.toLowerCase()))
-  )), [synthese.data, statut, recherche]);
+  )), [synthese.data, statut, aEncoder, recherche]);
 
   const ciblesEmployeur = lignes.filter((l) => selection.has(l.professeur_id) && l.employeur)
     .map((l) => ({ professeur_id: l.professeur_id, professeur: l.professeur, vue: l.employeur }));
@@ -200,6 +202,13 @@ export default function SyntheseValidationMois({ mois, onMoisChange, onOuvrir, o
             <FilterSearch id="synthese-recherche" value={recherche} onChange={setRecherche} placeholder="Nom du professeur" />
             <FilterField label="Statut" value={statut} onChange={setStatut} options={OPTIONS_STATUT} placeholder="Tous les statuts" />
             <FilterField
+              label="Séances"
+              value={aEncoder ? 'a_encoder' : ''}
+              onChange={(v) => setAEncoder(v === 'a_encoder')}
+              options={[{ value: 'a_encoder', label: 'Avec séances à encoder' }]}
+              placeholder="Toutes"
+            />
+            <FilterField
               label="Employeur"
               value={employeurFiltre}
               onChange={setEmployeurFiltre}
@@ -238,6 +247,11 @@ export default function SyntheseValidationMois({ mois, onMoisChange, onOuvrir, o
                 <button type="button" className={`pm-puce${statut === '' ? ' pm-puce--on' : ''}`} onClick={() => setStatut('')}>
                   Tous · {synthese.data.professeurs.length}
                 </button>
+                {synthese.data.professeurs.some((l) => l.seances_a_encoder > 0) && (
+                  <button type="button" className={`pm-puce${aEncoder ? ' pm-puce--on' : ''}`} onClick={() => setAEncoder(!aEncoder)}>
+                    À encoder · {synthese.data.professeurs.filter((l) => l.seances_a_encoder > 0).length}
+                  </button>
+                )}
                 {OPTIONS_STATUT.map((o) => {
                   const n = synthese.data.professeurs.filter((l) => l.statut_mois === o.value).length;
                   return n > 0 ? (

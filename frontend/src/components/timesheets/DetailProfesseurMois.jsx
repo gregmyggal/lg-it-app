@@ -570,6 +570,10 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
               envoi={envoiForcer}
               erreur={erreurForcer}
               onConfirmer={envoyerSoumissionForcee}
+              onEncoderDabord={() => {
+                setForcer(false);
+                setTimeout(() => document.getElementById('seances-sans-heures')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+              }}
               onClose={() => setForcer(false)}
             />
           )}

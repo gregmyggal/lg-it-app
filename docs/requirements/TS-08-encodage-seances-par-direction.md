@@ -33,7 +33,9 @@ Aujourd'hui la direction peut ajouter des heures libres (TS-07) puis forcer la s
 - UI : section « Séances sans heures » + modale « Encoder pour {prénom} » dans `DetailProfesseurMois`.
 - Tests : `TimesheetEncodageDirectionTest` (13 cas : droits, motif, durées, à venir, au-delà du mois, succès partiel, annulées/remplacées, mois soumis, vue professeur, synthèse, notification).
 
-## 5. Reste à faire
-- Bouton « Encoder d'abord » dans la modale de soumission forcée (TS-05).
-- Filtre « Avec séances à encoder » dans la synthèse.
+## 5. Complément livré
+- Bouton « Encoder d'abord » dans la modale de soumission forcée (ferme la modale et défile jusqu'à la section).
+- Filtre « Avec séances à encoder » dans la synthèse (liste desktop et puce mobile).
+
+## 6. Reste à faire
 - Recette visuelle desktop et mobile 375 px.

@@ -18,9 +18,10 @@ import { formatEuros, formatHeures } from '../../utils/format';
  * @param {boolean} props.envoi
  * @param {string|null} props.erreur
  * @param {(message: string) => void} props.onConfirmer
+ * @param {() => void} [props.onEncoderDabord] TS-08 : ferme la modale et ouvre la section « Séances sans heures »
  * @param {() => void} props.onClose
  */
-export default function SoumettreALaPlaceModal({ nom, prenom, titreMois, etat, envoi, erreur, onConfirmer, onClose }) {
+export default function SoumettreALaPlaceModal({ nom, prenom, titreMois, etat, envoi, erreur, onConfirmer, onEncoderDabord, onClose }) {
   const [message, setMessage] = useState('');
   const valide = message.trim().length >= 3 && message.trim().length <= 500;
 
@@ -53,7 +54,7 @@ export default function SoumettreALaPlaceModal({ nom, prenom, titreMois, etat, e
         </Banner>
       )}
       {etat.seances_sans_heures.length > 0 && (
-        <Banner tone="warning">
+        <Banner tone="warning" actions={onEncoderDabord && <AdminButton size="sm" variant="secondary" onClick={onEncoderDabord}>Encoder d'abord</AdminButton>}>
           <strong>{etat.seances_sans_heures.length} séance{etat.seances_sans_heures.length > 1 ? 's' : ''} passée{etat.seances_sans_heures.length > 1 ? 's' : ''} sans heures</strong>{' '}
           ({etat.seances_sans_heures.map((d) => formatDateCourte(d)).join(', ')}) : elles ne seront pas incluses.
         </Banner>
