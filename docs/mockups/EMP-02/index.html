@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Employeur par mois — Maquettes EMP-02</title>
+<style>
+:root{--bg:#0f172a;--card:#1a2233;--bd:#2d3a52;--t1:#f1f5f9;--t2:#94a3b8;--p:#60a5fa;--a:#60a5fa;--b:#34d399;--c:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.6 -apple-system,Segoe UI,sans-serif}
+h2,h3,h4,p{margin:0}
+.bar{position:sticky;top:0;background:#000;padding:8px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:9}
+.bar strong{color:#fbbf24;margin-right:6px}.bar button{background:#1f2937;color:#fff;border:1px solid #4b5563;border-radius:6px;padding:4px 10px;cursor:pointer}
+.bar button[aria-pressed=true]{background:#fff;color:#000;font-weight:700}
+.note{max-width:980px;margin:16px auto;padding:10px 14px;background:#3b2f0b;border:1px dashed #f59e0b;border-radius:8px;color:#fde68a;font-size:13px}
+.wrap{max-width:980px;margin:0 auto 40px;padding:0 16px;display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px}
+.view{display:none}.view.on{display:block}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.muted{color:var(--t2);font-size:13px}
+.btn{background:#26324a;color:var(--t1);border:1px solid var(--bd);border-radius:6px;padding:5px 12px;cursor:pointer;font-weight:600}
+.btn.p{background:#2563eb;border-color:#2563eb}
+.now{display:flex;gap:10px;align-items:center;background:#16213a;border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin:12px 0}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.frise{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:14px 0 4px}
+.seg{height:34px;border-radius:5px;border:0;cursor:pointer;position:relative;color:#0b1220;font-weight:700;font-size:12px}
+.seg.h{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.28) 0 4px,transparent 4px 8px)}
+.seg.sel{outline:2px solid #fff;outline-offset:1px}
+.mois{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;font-size:11px;color:var(--t2);text-align:center}
+.leg{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
+.per{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}
+.tag{font-size:12px;border:1px dashed var(--t2);border-radius:9999px;padding:1px 8px;color:var(--t2)}
+.tag.l{border-style:solid}
+details summary{cursor:pointer;color:var(--t2)}
+.lst .li{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}
+.phone{width:360px;max-width:100%}
+.hl{outline:2px dashed #34d399;outline-offset:3px}
+</style>
+</head>
+<body>
+<div class="bar"><strong>EMP-02</strong>
+<button data-v="a1" aria-pressed="true">A · Frise + périodes (reco) — cas du screenshot</button>
+<button data-v="a2" aria-pressed="false">A · cas mixte (changement d'employeur + verrou)</button>
+<button data-v="b" aria-pressed="false">B · Liste des 12 mois (alternative)</button></div>
+<div class="note">Maquette statique (données fictives), à valider avant développement. Problèmes actuels : 12 tuiles répètent le même badge long (tronqué), l'information utile (« un seul employeur, hérité ») est noyée, l'historique vide prend de la place. Les règles EMP-01 restent inchangées (serveur décide des droits/verrous, hérité ≠ confirmé).</div>
+
+<div class="wrap">
+<div>
+<!-- A1 -->
+<div class="view on" id="a1"><div class="card">
+<div class="row" style="justify-content:space-between"><h3>Employeur par mois</h3><div class="row"><button class="btn">‹</button><strong>2026</strong><button class="btn">›</button></div></div>
+<div class="now"><span class="dot" style="background:var(--a)"></span><div><strong>Novembre 2026 : Code IT Bryan</strong><div class="muted">Hérité du mois précédent, pas encore confirmé</div></div><button class="btn p" style="margin-left:auto">Confirmer</button></div>
+<div class="frise hl">
+<button class="seg h" style="background-color:var(--a)" aria-label="Janvier : Code IT Bryan (hérité)">J</button><button class="seg h" style="background-color:var(--a)">F</button><button class="seg h" style="background-color:var(--a)">M</button><button class="seg h" style="background-color:var(--a)">A</button><button class="seg h" style="background-color:var(--a)">M</button><button class="seg h" style="background-color:var(--a)">J</button><button class="seg h" style="background-color:var(--a)">J</button><button class="seg h" style="background-color:var(--a)">A</button><button class="seg h" style="background-color:var(--a)">S</button><button class="seg h" style="background-color:var(--a)">O</button><button class="seg h" style="background-color:var(--a)">N</button><button class="seg h" style="background-color:var(--a)">D</button></div>
+<div class="mois"><span>Janv</span><span>Fév</span><span>Mars</span><span>Avr</span><span>Mai</span><span>Juin</span><span>Juil</span><span>Août</span><span>Sept</span><span>Oct</span><span>Nov</span><span>Déc</span></div>
+<div class="leg"><span><span class="dot" style="background:var(--a)"></span> Code IT Bryan · 12 mois</span><span class="muted">▨ hachuré = hérité, non confirmé</span></div>
+<h4 style="margin:14px 0 4px">Périodes</h4>
+<div class="per"><span class="dot" style="background:var(--a)"></span><div><strong>Janvier → Décembre 2026</strong><br><span class="muted">Code IT Bryan</span> <span class="tag">hérité</span></div><button class="btn">Modifier</button></div>
+<p class="muted" style="margin-top:10px">Clic sur un mois ou glisser sur plusieurs mois pour les modifier (Maj+clic conservé).</p>
+<details style="margin-top:12px"><summary>Historique 2026 (aucun changement)</summary><p class="muted" style="margin-top:6px">Aucun changement enregistré en 2026.</p></details>
+</div></div>
+
+<!-- A2 -->
+<div class="view" id="a2"><div class="card">
+<div class="row" style="justify-content:space-between"><h3>Employeur par mois</h3><div class="row"><button class="btn">‹</button><strong>2026</strong><button class="btn">›</button></div></div>
+<div class="now"><span class="dot" style="background:var(--b)"></span><div><strong>Novembre 2026 : Code IT Bryan</strong><div class="muted">Confirmé</div></div></div>
+<div class="frise">
+<button class="seg" style="background-color:var(--a)">J</button><button class="seg" style="background-color:var(--a)">F</button><button class="seg" style="background-color:var(--a)">M</button><button class="seg" style="background-color:var(--a)">A</button><button class="seg" style="background-color:var(--a)">M</button><button class="seg" style="background-color:var(--a)">J</button><button class="seg" style="background-color:var(--a)">J</button><button class="seg" style="background-color:var(--a)">A 🔒</button>
+<button class="seg sel" style="background-color:var(--b)">S</button><button class="seg sel" style="background-color:var(--b)">O</button><button class="seg" style="background-color:var(--b)">N</button><button class="seg h" style="background-color:var(--b)">D</button></div>
+<div class="mois"><span>Janv</span><span>Fév</span><span>Mars</span><span>Avr</span><span>Mai</span><span>Juin</span><span>Juil</span><span>Août</span><span>Sept</span><span>Oct</span><span>Nov</span><span>Déc</span></div>
+<div class="leg"><span><span class="dot" style="background:var(--a)"></span> Logiscool ASBL · 8 mois</span><span><span class="dot" style="background:var(--b)"></span> Code IT Bryan · 4 mois</span></div>
+<div class="row" style="background:#16213a;border:1px solid var(--p);border-radius:8px;padding:8px 12px"><span><strong>2 mois sélectionnés</strong> (sept., oct.)</span><button class="btn p" style="margin-left:auto">Définir l'employeur…</button><button class="btn">Annuler</button></div>
+<h4 style="margin:14px 0 4px">Périodes</h4>
+<div class="per"><span class="dot" style="background:var(--a)"></span><div><strong>Janvier → Août 2026</strong> 🔒<br><span class="muted">Logiscool ASBL · fiches générées (verrouillé)</span></div><button class="btn" disabled>Verrouillé</button></div>
+<div class="per"><span class="dot" style="background:var(--b)"></span><div><strong>Septembre → Novembre 2026</strong><br><span class="muted">Code IT Bryan</span></div><button class="btn">Modifier</button></div>
+<div class="per"><span class="dot" style="background:var(--b)"></span><div><strong>Décembre 2026</strong><br><span class="muted">Code IT Bryan</span> <span class="tag">hérité</span></div><button class="btn">Modifier</button></div>
+<details style="margin-top:12px"><summary>Historique 2026 (1 changement)</summary><p class="muted" style="margin-top:6px">02/09 14:10 · Sept. 2026 · Logiscool ASBL → Code IT Bryan · Direction · « Changement de contrat »</p></details>
+</div></div>
+
+<!-- B -->
+<div class="view" id="b"><div class="card"><div class="row" style="justify-content:space-between"><h3>Employeur par mois</h3><div class="row"><button class="btn">‹</button><strong>2026</strong><button class="btn">›</button></div></div>
+<div class="lst" style="margin-top:8px">
+<div class="li"><strong>Janvier</strong><span><span class="dot" style="background:var(--a)"></span> Logiscool ASBL</span><span class="muted">🔒</span></div>
+<div class="li"><strong>…</strong><span class="muted">mois identiques regroupés : « Janvier → Août »</span><span></span></div>
+<div class="li"><strong>Septembre</strong><span><span class="dot" style="background:var(--b)"></span> Code IT Bryan</span><button class="btn">Modifier</button></div>
+<div class="li"><strong>Octobre</strong><span><span class="dot" style="background:var(--b)"></span> Code IT Bryan</span><button class="btn">Modifier</button></div>
+<div class="li"><strong>Novembre</strong><span><span class="dot" style="background:var(--b)"></span> Code IT Bryan</span><button class="btn">Modifier</button></div>
+</div><p class="muted" style="margin-top:10px">Plus lisible sur mobile, mais perd la vue d'ensemble annuelle d'un coup d'œil.</p></div></div>
+</div>
+
+<div>
+<div class="card phone"><p class="muted" style="margin-bottom:8px">Mobile (version A)</p>
+<strong>Novembre 2026 : Code IT Bryan</strong><div class="muted" style="margin-bottom:8px">Hérité, pas encore confirmé</div>
+<button class="btn p" style="width:100%;min-height:44px">Confirmer</button>
+<div class="frise" style="grid-template-columns:repeat(12,1fr)"><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span><span class="seg h" style="background-color:var(--a);display:block"></span></div>
+<div class="per"><span class="dot" style="background:var(--a)"></span><div><strong>Janv. → Déc. 2026</strong><br><span class="muted">Code IT Bryan</span> <span class="tag">hérité</span></div><button class="btn" style="min-height:44px">Modifier</button></div>
+<p class="muted">Sur mobile la frise reste en lecture ; l'édition passe par les périodes (cibles de 44 px).</p></div>
+</div></div>
+
+<script>
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('.bar button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));});
+</script>
+</body></html>
