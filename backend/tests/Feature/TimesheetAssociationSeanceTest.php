@@ -155,13 +155,23 @@ class TimesheetAssociationSeanceTest extends TestCase
         $this->assertSame([], collect($this->detail()->json('association_seances.lignes_libres'))->flatMap(fn ($l) => $l['seances_possibles'])->all());
     }
 
-    public function test_ligne_confirmee_ou_generee_refusee(): void
+    public function test_ligne_contestee_ou_generee_refusee(): void
     {
         $this->actingAsRole('directeur');
-        foreach (['confirme', 'genere'] as $statut) {
+        foreach (['conteste', 'genere'] as $statut) {
             $t = $this->libre($statut, ['nombre_heures' => $this->duree($this->s[0])]);
             $this->associer($t, $this->s[0])->assertStatus(422);
         }
+    }
+
+    public function test_ligne_confirmee_meme_date_et_heures_lien_pur_sans_changer_le_type(): void
+    {
+        $this->actingAsRole('directeur');
+        $t = $this->libre('confirme', ['type_activite' => 'cours', 'nombre_heures' => $this->duree($this->s[0])]);
+        $this->associer($t, $this->s[0])->assertOk();
+        $this->assertSame($this->s[0]->id, $t->fresh()->course_session_id);
+        $this->assertSame('cours', $t->fresh()->type_activite);
+        $this->assertSame('confirme', $t->fresh()->statut_validation);
     }
 
     public function test_autre_mois_refuse(): void

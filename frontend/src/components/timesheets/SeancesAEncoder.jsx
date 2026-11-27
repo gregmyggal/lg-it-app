@@ -142,7 +142,7 @@ export default function SeancesAEncoder({ professeurId, prenom, annee, mois, eta
           {pluriel(seances.length, 'séance')} allouée{seances.length > 1 ? 's' : ''} à {prenom} n'{seances.length > 1 ? 'ont' : 'a'} aucune heure encodée. Vous pouvez les encoder à sa place.
         </Banner>
       ) : (
-        <Banner tone="info">Mois soumis : remettez-le en brouillon pour encoder des séances à la place du professeur. Vous pouvez tout de même rattacher des heures libres soumises dont les heures sont identiques à celles de la séance.</Banner>
+        <Banner tone="info">Mois soumis : remettez-le en brouillon pour encoder des séances à la place du professeur. Vous pouvez tout de même rattacher des heures libres soumises ou confirmées dont les heures sont identiques à celles de la séance.</Banner>
       )}
       <Table caption="Séances sans heures" minWidth="560px" cards>
         <thead>

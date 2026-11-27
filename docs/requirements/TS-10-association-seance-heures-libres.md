@@ -22,7 +22,7 @@ Le professeur encode des « Heures libres » ; la direction crée ensuite la sé
 | Notification | Aucune |
 | Suggestions | Même date, ou ≤ 3 jours d'écart et durée à ± 30 min ; jamais appliquées seules ; pas de lot |
 
-**Mois soumis** (précisé par le PO, 2026-11-27) : la ligne doit être « soumise » avec des heures égales à celles de la séance, quel que soit son type (corrigé en animation) ; sinon remise en brouillon. Lignes confirmées/contestées/générées : refusées.
+**Mois soumis** (précisé par le PO, 2026-11-27) : la ligne doit être « soumise » avec des heures égales à celles de la séance, quel que soit son type (corrigé en animation) ; sinon remise en brouillon. **Ligne confirmée (signée), précisé par le PO le 2026-11-27 : lien pur.** Heures identiques et même date requises ; seuls la séance et le cours sont renseignés (date, type, heures, montant inchangés : l'empreinte de la fiche signée ne bouge pas, la signature est conservée). Une version validée v+1 est figée et la signature est re-pointée vers elle (`version_id`, `version_hash` ; le payload scellé n'est pas modifié). Audit avec `signature_conservee`. Lignes contestées/générées : refusées.
 
 ## 3. Règles
 - La ligne est **mise à jour** (id stable) : `course_session_id`, date = date de la séance, `cours_id` de la séance, type animation.

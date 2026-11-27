@@ -7,6 +7,8 @@ use App\Models\CourseSession;
 use App\Models\Professeur;
 use App\Models\Timesheet;
 use App\Models\TimesheetAudit;
+use App\Models\TimesheetSignature;
+use App\Models\TimesheetVersion;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  * qui n'a pas encore d'heures. La ligne est mise à jour (id stable) : séance, date de la séance, cours de la séance,
  * type « animation ». Mois en brouillon : heures conservées (ou durée de la séance). Ligne soumise : possible seulement
  * si les heures sont identiques à celles de la séance, sans remise en brouillon (le type est corrigé en « animation »).
+ * Ligne confirmée (signée) : LIEN PUR — seuls la séance et le cours sont renseignés ; date, type, heures et montant restent
+ * inchangés (l'empreinte de la fiche signée ne bouge pas). Une version validée v+1 est figée et la signature y est re-pointée.
  */
 class TimesheetAssociationSeanceService
 {
@@ -34,7 +38,7 @@ class TimesheetAssociationSeanceService
         [$debut, $fin] = TimesheetVersionService::bornes($annee, $mois);
         $lignes = Timesheet::where('professeur_id', $prof->id)->whereNull('course_session_id')
             ->whereBetween('date_prestation', [$debut, $fin])
-            ->whereIn('statut_validation', [Timesheet::STATUT_BROUILLON, Timesheet::STATUT_SOUMIS])
+            ->whereIn('statut_validation', [Timesheet::STATUT_BROUILLON, Timesheet::STATUT_SOUMIS, Timesheet::STATUT_CONFIRME])
             ->where('type_activite', '!=', TimesheetService::TYPE_DEPLACEMENT)
             ->with('ajoutePar')
             ->orderBy('date_prestation')->orderBy('id')->get();
@@ -44,7 +48,7 @@ class TimesheetAssociationSeanceService
         foreach ($lignes as $l) {
             $possibles = [];
             foreach ($seances as $s) {
-                if (! ($s['encodable'] ?? true) || $this->refus($l, $s['duree_par_defaut']) !== null) {
+                if (! ($s['encodable'] ?? true) || $this->refus($l, $s['duree_par_defaut'], $s['date']) !== null) {
                     continue;
                 }
                 $possibles[] = $s['id'];
@@ -82,13 +86,16 @@ class TimesheetAssociationSeanceService
     }
 
     /** Motif de refus pour une ligne et une séance de durée proposée donnée (null = association possible). */
-    private function refus(Timesheet $ligne, float|int|string $dureeSeance): ?string
+    private function refus(Timesheet $ligne, float|int|string $dureeSeance, string $dateSeance): ?string
     {
         if ($ligne->statut_validation === Timesheet::STATUT_BROUILLON) {
             return null;
         }
-        if ($ligne->statut_validation !== Timesheet::STATUT_SOUMIS) {
-            return 'Seules les lignes en brouillon ou soumises peuvent être rattachées.';
+        if (! in_array($ligne->statut_validation, [Timesheet::STATUT_SOUMIS, Timesheet::STATUT_CONFIRME], true)) {
+            return 'Seules les lignes en brouillon, soumises ou confirmées peuvent être rattachées.';
+        }
+        if ($ligne->statut_validation === Timesheet::STATUT_CONFIRME && $ligne->date_prestation->toDateString() !== $dateSeance) {
+            return 'Ligne confirmée (signée) : la ligne et la séance doivent avoir la même date, sinon remettez le mois en brouillon.';
         }
         if (round((float) $ligne->nombre_heures, 2) !== round((float) $dureeSeance, 2)) {
             return 'Mois soumis : le rattachement n\'est possible que si les heures de la ligne sont identiques à celles de la séance. Sinon, remettez le mois en brouillon.';
@@ -126,7 +133,7 @@ class TimesheetAssociationSeanceService
             }
 
             $duree = $this->timesheets->dureeParDefaut($session);
-            if ($refus = $this->refus($t, $duree)) {
+            if ($refus = $this->refus($t, $duree, $session->date->toDateString())) {
                 throw RegleMetierException::invalide($refus, ['timesheet_id' => ['Rattachement impossible.']]);
             }
             if ($heures === self::HEURES_SEANCE && $t->statut_validation !== Timesheet::STATUT_BROUILLON) {
@@ -134,21 +141,32 @@ class TimesheetAssociationSeanceService
             }
 
             $avant = $this->contenu($t);
-            $t->fill([
-                'course_session_id' => $session->id,
-                'date_prestation' => $session->date->toDateString(),
-                'cours_id' => $session->classePeriode->cours_id,
-                'type_activite' => TimesheetService::TYPE_ANIMATION,
-                'nombre_heures' => $heures === self::HEURES_SEANCE ? $duree : $t->nombre_heures,
-            ])->save();
+            $lienPur = $t->statut_validation === Timesheet::STATUT_CONFIRME;
+            $t->fill($lienPur
+                ? ['course_session_id' => $session->id, 'cours_id' => $session->classePeriode->cours_id]
+                : [
+                    'course_session_id' => $session->id,
+                    'date_prestation' => $session->date->toDateString(),
+                    'cours_id' => $session->classePeriode->cours_id,
+                    'type_activite' => TimesheetService::TYPE_ANIMATION,
+                    'nombre_heures' => $heures === self::HEURES_SEANCE ? $duree : $t->nombre_heures,
+                ])->save();
 
             TimesheetAudit::create([
                 'timesheet_id' => $t->id, 'professeur_id' => $prof->id, 'user_id' => $auteur->id,
                 'action' => TimesheetAudit::ACTION_ASSOCIATION_SEANCE,
-                'avant' => $avant, 'apres' => $this->contenu($t), 'motif' => trim($motif),
+                'avant' => $avant, 'apres' => $this->contenu($t) + ($lienPur ? ['signature_conservee' => true] : []), 'motif' => trim($motif),
             ]);
 
-            $this->versions->actualiserValidee($prof, (int) $t->date_prestation->format('Y'), (int) $t->date_prestation->format('n'), $auteur);
+            $annee = (int) $t->date_prestation->format('Y');
+            $mois = (int) $t->date_prestation->format('n');
+            $ancienne = $this->versions->active($prof, $annee, $mois, TimesheetVersion::TYPE_VALIDEE);
+            $nouvelle = $this->versions->actualiserValidee($prof, $annee, $mois, $auteur);
+            if ($lienPur && $ancienne && $nouvelle) {
+                // La fiche signée n'a pas changé (même empreinte) : la signature suit la nouvelle version validée.
+                TimesheetSignature::where(['professeur_id' => $prof->id, 'annee' => $annee, 'mois' => $mois, 'statut' => TimesheetSignature::STATUT_VALIDE, 'version_id' => $ancienne->id])
+                    ->update(['version_id' => $nouvelle->id, 'version_hash' => $nouvelle->content_hash]);
+            }
 
             return $t;
         });

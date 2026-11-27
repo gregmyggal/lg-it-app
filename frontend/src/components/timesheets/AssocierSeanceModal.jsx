@@ -96,12 +96,13 @@ export default function AssocierSeanceModal({ professeurId, prenom, annee, mois,
             <Choix key={x.id} name="ligne" checked={ligne === x.id} disabled={!ligneOk(x)} onChange={() => setLigne(x.id)}>
               {formatDateCourte(x.date_prestation)} · {formatHeures(x.nombre_heures)} · {TYPES_ACTIVITE[x.type_activite]?.label || x.type_activite}
               {x.statut_validation === 'soumis' && ' · soumise'}
+              {x.statut_validation === 'confirme' && ' · confirmée (signature conservée)'}
               {x.commentaire && <span style={{ display: 'block', color: 'var(--c-text-2)' }}>« {x.commentaire} »</span>}
               {suggestion?.timesheet_id === x.id && suggestion.course_session_id === seance && <span style={{ marginLeft: 6 }}>✓ suggestion</span>}
             </Choix>
           ))}
           {s && association.lignes_libres.some((x) => !ligneOk(x)) && (
-            <p style={{ fontSize: 12, color: 'var(--c-text-2)' }}>Les lignes grisées ne peuvent pas être rattachées à cette séance (mois soumis : heures identiques à celles de la séance requises ; sinon remettez le mois en brouillon).</p>
+            <p style={{ fontSize: 12, color: 'var(--c-text-2)' }}>Les lignes grisées ne peuvent pas être rattachées à cette séance (mois soumis ou confirmé : heures identiques à celles de la séance requises, et même date pour une ligne confirmée ; sinon remettez le mois en brouillon).</p>
           )}
         </fieldset>
 
@@ -109,10 +110,16 @@ export default function AssocierSeanceModal({ professeurId, prenom, annee, mois,
           <div aria-live="polite" style={{ fontSize: 13, marginBottom: 12 }}>
             <strong>Aperçu</strong>
             <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-              <li>Date : <s>{formatDateCourte(l.date_prestation)}</s> → <strong>{formatDateCourte(s.date)}</strong></li>
               <li>Séance : Heures libres → <strong>{s.libelle_complet}</strong></li>
-              <li>Type : {TYPES_ACTIVITE[l.type_activite]?.label || l.type_activite} → <strong>Animation</strong></li>
-              <li>Heures : {formatHeures(l.nombre_heures)} → <strong>{formatHeures(heuresApres)}</strong></li>
+              {l.statut_validation === 'confirme' ? (
+                <li>Lien pur : date, type, heures et montant inchangés. <strong>La signature est conservée.</strong></li>
+              ) : (
+                <>
+                  <li>Date : <s>{formatDateCourte(l.date_prestation)}</s> → <strong>{formatDateCourte(s.date)}</strong></li>
+                  <li>Type : {TYPES_ACTIVITE[l.type_activite]?.label || l.type_activite} → <strong>Animation</strong></li>
+                  <li>Heures : {formatHeures(l.nombre_heures)} → <strong>{formatHeures(heuresApres)}</strong></li>
+                </>
+              )}
             </ul>
           </div>
         )}
