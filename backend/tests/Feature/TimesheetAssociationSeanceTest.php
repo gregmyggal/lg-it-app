@@ -134,18 +134,24 @@ class TimesheetAssociationSeanceTest extends TestCase
         $this->assertSame('soumis', $t->fresh()->statut_validation);
     }
 
-    public function test_mois_soumis_heures_differentes_ou_type_autre_refuse(): void
+    public function test_mois_soumis_autre_type_mais_memes_heures_est_corrige_en_animation(): void
+    {
+        $this->actingAsRole('directeur');
+        $prep = $this->libre('soumis', ['nombre_heures' => $this->duree($this->s[0]), 'type_activite' => 'preparation']);
+
+        $this->associer($prep, $this->s[0])->assertOk();
+        $this->assertSame('animation', $prep->fresh()->type_activite);
+        $this->assertSame('soumis', $prep->fresh()->statut_validation);
+    }
+
+    public function test_mois_soumis_heures_differentes_refuse(): void
     {
         $this->actingAsRole('directeur');
         $diff = $this->libre('soumis', ['nombre_heures' => $this->duree($this->s[0]) + 1]);
         $this->associer($diff, $this->s[0])->assertStatus(422);
-
-        $prep = $this->libre('soumis', ['nombre_heures' => $this->duree($this->s[0]), 'type_activite' => 'preparation']);
-        $this->associer($prep, $this->s[0])->assertStatus(422);
-        $this->associer($prep, $this->s[0], ['heures' => 'seance'])->assertStatus(422);
+        $this->associer($diff, $this->s[0], ['heures' => 'seance'])->assertStatus(422);
 
         $this->assertNull($diff->fresh()->course_session_id);
-        $this->assertNull($prep->fresh()->course_session_id);
         $this->assertSame([], collect($this->detail()->json('association_seances.lignes_libres'))->flatMap(fn ($l) => $l['seances_possibles'])->all());
     }
 

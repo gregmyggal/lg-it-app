@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * TS-10 : la direction/admin rattache une ligne d'heures libres du professeur à une séance qui lui est allouée et
  * qui n'a pas encore d'heures. La ligne est mise à jour (id stable) : séance, date de la séance, cours de la séance,
  * type « animation ». Mois en brouillon : heures conservées (ou durée de la séance). Ligne soumise : possible seulement
- * si les heures sont identiques à celles de la séance (et le type déjà « animation »), sans remise en brouillon.
+ * si les heures sont identiques à celles de la séance, sans remise en brouillon (le type est corrigé en « animation »).
  */
 class TimesheetAssociationSeanceService
 {
@@ -90,8 +90,8 @@ class TimesheetAssociationSeanceService
         if ($ligne->statut_validation !== Timesheet::STATUT_SOUMIS) {
             return 'Seules les lignes en brouillon ou soumises peuvent être rattachées.';
         }
-        if ($ligne->type_activite !== TimesheetService::TYPE_ANIMATION || round((float) $ligne->nombre_heures, 2) !== round((float) $dureeSeance, 2)) {
-            return 'Mois soumis : le rattachement n\'est possible que si la ligne est de type animation et que ses heures sont identiques à celles de la séance. Sinon, remettez le mois en brouillon.';
+        if (round((float) $ligne->nombre_heures, 2) !== round((float) $dureeSeance, 2)) {
+            return 'Mois soumis : le rattachement n\'est possible que si les heures de la ligne sont identiques à celles de la séance. Sinon, remettez le mois en brouillon.';
         }
 
         return null;

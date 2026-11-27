@@ -22,7 +22,7 @@ Le professeur encode des « Heures libres » ; la direction crée ensuite la sé
 | Notification | Aucune |
 | Suggestions | Même date, ou ≤ 3 jours d'écart et durée à ± 30 min ; jamais appliquées seules ; pas de lot |
 
-**Interprétation retenue pour un mois soumis** (à confirmer) : la ligne doit être « soumise », de type **déjà animation**, avec des heures égales à celles de la séance ; sinon remise en brouillon. Raison : changer le type d'une ligne soumise pourrait changer son montant. Lignes confirmées/contestées/générées : refusées.
+**Mois soumis** (précisé par le PO, 2026-11-27) : la ligne doit être « soumise » avec des heures égales à celles de la séance, quel que soit son type (corrigé en animation) ; sinon remise en brouillon. Lignes confirmées/contestées/générées : refusées.
 
 ## 3. Règles
 - La ligne est **mise à jour** (id stable) : `course_session_id`, date = date de la séance, `cours_id` de la séance, type animation.
@@ -38,4 +38,3 @@ Le professeur encode des « Heures libres » ; la direction crée ensuite la sé
 
 ## 5. Reste à faire
 - Recette visuelle desktop et mobile 375 px.
-- Confirmer l'interprétation « mois soumis » ci-dessus.

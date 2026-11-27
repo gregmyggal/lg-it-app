@@ -101,7 +101,7 @@ export default function AssocierSeanceModal({ professeurId, prenom, annee, mois,
             </Choix>
           ))}
           {s && association.lignes_libres.some((x) => !ligneOk(x)) && (
-            <p style={{ fontSize: 12, color: 'var(--c-text-2)' }}>Les lignes grisées ne peuvent pas être rattachées à cette séance (mois soumis : type animation et heures identiques requis ; sinon remettez le mois en brouillon).</p>
+            <p style={{ fontSize: 12, color: 'var(--c-text-2)' }}>Les lignes grisées ne peuvent pas être rattachées à cette séance (mois soumis : heures identiques à celles de la séance requises ; sinon remettez le mois en brouillon).</p>
           )}
         </fieldset>
 
