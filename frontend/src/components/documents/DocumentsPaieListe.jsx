@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminButton from '../AdminButton';
+import AdminModal from '../AdminModal';
 import Banner from '../ui/Banner';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../ui/DataStates';
 import { telechargerPdf } from '../../hooks/useTimesheets';
 import { telechargerZipAnnuel, useDocumentsPaie } from '../../hooks/useDocumentsPaie';
 import { useToast } from '../../hooks/useToast';
-import { enregistrerBlob } from '../../utils/telechargement';
+import { enregistrerBlob, ouvrirPdf } from '../../utils/telechargement';
 import { MOIS_LONGS, formatDate } from '../../utils/dates';
 import { ADMIN_COLORS, ADMIN_RADIUS, ADMIN_SPACING } from '../../styles/AdminDesignSystem';
 
@@ -36,6 +37,9 @@ export default function DocumentsPaieListe({ professeurId = null }) {
   const [annee, setAnnee] = useState(null);
   const { data, loading, error, recharger } = useDocumentsPaie(professeurId, annee);
   const [enCours, setEnCours] = useState(null);
+  const [filtreStatut, setFiltreStatut] = useState('');
+  const [filtreEmployeur, setFiltreEmployeur] = useState('');
+  const [confirmerZip, setConfirmerZip] = useState(false);
   const toast = useToast();
   const staff = professeurId != null;
 
@@ -50,7 +54,19 @@ export default function DocumentsPaieListe({ professeurId = null }) {
     }
   }
 
+  async function apercu(pdfId) {
+    setEnCours(pdfId);
+    try {
+      ouvrirPdf(await telechargerPdf(pdfId));
+    } catch (err) {
+      toast.error(err.response?.status === 404 ? 'Fichier introuvable, contactez la direction.' : 'Aperçu impossible.');
+    } finally {
+      setEnCours(null);
+    }
+  }
+
   async function zip() {
+    setConfirmerZip(false);
     setEnCours('zip');
     try {
       enregistrerBlob(await telechargerZipAnnuel(professeurId, data.annee), `dossier-paie-${data.annee}.zip`);
@@ -65,6 +81,8 @@ export default function DocumentsPaieListe({ professeurId = null }) {
   if (error && !data) return <ErrorBlock message={error} onRetry={recharger} />;
 
   const aSigner = data.documents.filter((d) => d.statut === 'a_signer');
+  const employeurs = [...new Set(data.documents.map((d) => d.employeur).filter(Boolean))];
+  const visibles = data.documents.filter((d) => (!filtreStatut || d.statut === filtreStatut) && (!filtreEmployeur || d.employeur === filtreEmployeur));
 
   return (
     <div style={{ display: 'grid', gap: ADMIN_SPACING.lg }}>
@@ -82,8 +100,30 @@ export default function DocumentsPaieListe({ professeurId = null }) {
         <span style={{ color: ADMIN_COLORS.textSecondary }}>
           {data.documents.filter((d) => d.statut === 'signee').length} fiche(s) signée(s) en {data.annee}
         </span>
+        {staff && data.documents.length > 0 && (
+          <>
+            <label>
+              Statut{' '}
+              <select value={filtreStatut} onChange={(e) => setFiltreStatut(e.target.value)} style={{ minHeight: 44, padding: '0 8px' }}>
+                <option value="">Tous</option>
+                <option value="signee">Signée</option>
+                <option value="a_signer">À signer</option>
+                <option value="fiche_en_attente">Fiche en attente</option>
+              </select>
+            </label>
+            {employeurs.length > 1 && (
+              <label>
+                Employeur{' '}
+                <select value={filtreEmployeur} onChange={(e) => setFiltreEmployeur(e.target.value)} style={{ minHeight: 44, padding: '0 8px' }}>
+                  <option value="">Tous</option>
+                  {employeurs.map((e) => <option key={e} value={e}>{e}</option>)}
+                </select>
+              </label>
+            )}
+          </>
+        )}
         {staff && data.documents.some((d) => d.pdf_id) && (
-          <AdminButton style={{ marginLeft: 'auto' }} disabled={enCours === 'zip'} onClick={zip}>
+          <AdminButton style={{ marginLeft: 'auto' }} disabled={enCours === 'zip'} onClick={() => setConfirmerZip(true)}>
             Zip de l'année {data.annee}
           </AdminButton>
         )}
@@ -104,7 +144,7 @@ export default function DocumentsPaieListe({ professeurId = null }) {
         </EmptyBlock>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: ADMIN_SPACING.md }}>
-          {data.documents.map((d) => (
+          {visibles.map((d) => (
             <li
               key={`${d.annee}-${d.mois}`}
               style={{ background: ADMIN_COLORS.cardBg, border: `1px solid ${ADMIN_COLORS.border}`, borderRadius: ADMIN_RADIUS.md, padding: ADMIN_SPACING.lg }}
@@ -117,6 +157,12 @@ export default function DocumentsPaieListe({ professeurId = null }) {
                   </div>
                 </div>
                 {d.pdf_id && (
+                  <div style={{ display: 'flex', gap: ADMIN_SPACING.sm, flexWrap: 'wrap' }}>
+                  {staff && (
+                    <AdminButton variant="secondary" style={{ minHeight: 44 }} disabled={enCours === d.pdf_id} onClick={() => apercu(d.pdf_id)}>
+                      Aperçu
+                    </AdminButton>
+                  )}
                   <AdminButton
                     style={{ minHeight: 44 }}
                     disabled={enCours === d.pdf_id}
@@ -125,8 +171,12 @@ export default function DocumentsPaieListe({ professeurId = null }) {
                   >
                     Télécharger
                   </AdminButton>
+                  </div>
                 )}
               </div>
+              {d.signature_id && (
+                <a href={`/verif/${d.signature_id}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Vérifier la signature</a>
+              )}
               {d.versions_precedentes.length > 0 && (
                 <details style={{ marginTop: ADMIN_SPACING.sm }}>
                   <summary style={{ cursor: 'pointer', color: ADMIN_COLORS.textSecondary, fontSize: 13 }}>
@@ -151,6 +201,20 @@ export default function DocumentsPaieListe({ professeurId = null }) {
           Pour vérifier l'authenticité d'une signature, utilisez le lien ou le QR code imprimé sur la fiche.
         </p>
       )}
+      <AdminModal
+        isOpen={confirmerZip}
+        title={`Zip de l'année ${data.annee}`}
+        onClose={() => setConfirmerZip(false)}
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={() => setConfirmerZip(false)}>Annuler</AdminButton>
+            <AdminButton onClick={zip}>Télécharger le zip</AdminButton>
+          </>
+        }
+      >
+        <p>Contenu : la dernière version de chaque fiche de {data.annee} (PDF) + <code>index.csv</code>.</p>
+        <Banner tone="warning">Cet export contient des données de paie. Il sera enregistré dans le journal d'accès (qui, quand).</Banner>
+      </AdminModal>
     </div>
   );
 }

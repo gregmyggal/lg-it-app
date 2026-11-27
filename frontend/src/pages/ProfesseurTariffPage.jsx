@@ -3,7 +3,6 @@ import { useParams } from 'react-router-dom';
 import client from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import {
-  AdminPageHeader,
   AdminPageContent,
 } from '../components/AdminPageLayout';
 import { ADMIN_COLORS } from '../styles/AdminDesignSystem';
@@ -11,6 +10,8 @@ import ProfesseurTariffList from '../components/ProfesseurTariffList';
 import ProfesseurTariffForm from '../components/ProfesseurTariffForm';
 import ProfesseurTariffTerminateModal from '../components/ProfesseurTariffTerminateModal';
 import AdminButton from '../components/AdminButton';
+import ProfesseurEntete from '../components/professeurs/ProfesseurEntete';
+import EmployeurMoisSection from '../components/employeurs/EmployeurMoisSection';
 import ProfesseurOnglets from '../components/professeurs/ProfesseurOnglets';
 
 export default function ProfesseurTariffPage() {
@@ -109,11 +110,7 @@ export default function ProfesseurTariffPage() {
 
   return (
     <>
-      <AdminPageHeader
-        icon="💰"
-        title={`${professeur.prenom} ${professeur.nom}`}
-        description="Rémunération · tarifs horaires et leur historique"
-      />
+      <ProfesseurEntete professeur={professeur} />
 
       <AdminPageContent>
         <ProfesseurOnglets id={id} />
@@ -193,6 +190,12 @@ export default function ProfesseurTariffPage() {
             onDelete={handleDelete}
             readonly={!peutModifier}
           />
+        </div>
+
+        {/* EMP-01 : employeur par mois (onglet Rémunération du dossier) */}
+        <div style={{ marginBottom: '24px' }}>
+          <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1em', color: 'var(--c-text)' }}>🏢 Employeur par mois</h3>
+          <EmployeurMoisSection professeurId={professeur.id} professeurNom={`${professeur.prenom} ${professeur.nom}`} />
         </div>
 
         {/* Info utile */}

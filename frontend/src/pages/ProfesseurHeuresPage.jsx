@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import client from '../api/client';
-import { AdminPageHeader, AdminPageContent } from '../components/AdminPageLayout';
+import { AdminPageContent } from '../components/AdminPageLayout';
+import ProfesseurEntete from '../components/professeurs/ProfesseurEntete';
 import ProfesseurOnglets from '../components/professeurs/ProfesseurOnglets';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/ui/DataStates';
 import { formatDate } from '../utils/dates';
@@ -49,11 +50,7 @@ export default function ProfesseurHeuresPage() {
 
   return (
     <>
-      <AdminPageHeader
-        icon="👨‍🏫"
-        title={professeur ? `${professeur.prenom} ${professeur.nom}` : 'Dossier du professeur'}
-        description="Heures par mois"
-      />
+      <ProfesseurEntete professeur={professeur} />
       <AdminPageContent>
         <ProfesseurOnglets id={id} />
         <div style={{ display: 'flex', gap: ADMIN_SPACING.md, alignItems: 'center', flexWrap: 'wrap', marginBottom: ADMIN_SPACING.lg }}>

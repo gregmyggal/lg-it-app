@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react';
-import EmployeurMoisSection from './employeurs/EmployeurMoisSection';
 import { useParams, useNavigate } from 'react-router-dom';
 import client from '../api/client';
 import AdminButton, { AdminIconButton } from './AdminButton';
 import {
-  AdminPageHeader,
   AdminPageContent,
   AdminBadge,
   AdminCard,
   AdminCardHeader,
   AdminCardBody,
-  AdminCardFooter,
 } from './AdminPageLayout';
 import { ADMIN_COLORS, ADMIN_SPACING } from '../styles/AdminDesignSystem';
 import ClassesProfesseurSection from './professeurs/ClassesProfesseurSection';
@@ -21,6 +18,7 @@ import RemplacerPlusieursModal from './professeurs/RemplacerPlusieursModal';
 import FicheRapideProfesseur from './professeurs/FicheRapideProfesseur';
 import ModifierProfesseurModal from './professeurs/ModifierProfesseurModal';
 import Pliable from './Pliable';
+import ProfesseurEntete from './professeurs/ProfesseurEntete';
 import ProfesseurOnglets from './professeurs/ProfesseurOnglets';
 import { useToast } from '../hooks/useToast';
 import { formatDate } from '../utils/dates';
@@ -80,12 +78,7 @@ export default function AdminProfesseurDetail() {
 
   return (
     <>
-      <AdminPageHeader
-        icon="👨‍🏫"
-        title={`${professeur.prenom} ${professeur.nom}`}
-        description={professeur.email}
-        badge={actif ? '✅ Actif' : '🗄️ Archivé'}
-      />
+      <ProfesseurEntete professeur={professeur} />
 
       <AdminPageContent>
         {error && (
@@ -219,100 +212,6 @@ export default function AdminProfesseurDetail() {
         <Pliable titre="Classes" ouvert>
           <div style={{ marginBottom: ADMIN_SPACING.xl }}>
             <ClassesProfesseurSection professeur={professeur} />
-          </div>
-        </Pliable>
-
-        {/* Tarifs, activité (repliés sur smartphone) */}
-        <Pliable titre="Tarif horaire et activité">
-        <div style={{ marginBottom: ADMIN_SPACING.xl }}>
-        <AdminCard>
-          <AdminCardHeader
-            title={`💰 Tarif Horaire Actuel`}
-            actions={
-              <AdminButton
-                variant="secondary"
-                size="sm"
-                icon="✏️"
-                onClick={() => navigate(`/admin/professeurs/${id}/tarifs`)}
-              >
-                Gérer
-              </AdminButton>
-            }
-          />
-
-          <AdminCardBody>
-            {professeur.tarifs && professeur.tarifs.length > 0 ? (
-              <div style={{ display: 'grid', gap: ADMIN_SPACING.lg }}>
-                <div
-                  style={{
-                    fontSize: '28px',
-                    fontWeight: 'bold',
-                    color: ADMIN_COLORS.success,
-                  }}
-                >
-                  {parseFloat(
-                    professeur.tarifs.find(
-                      (t) =>
-                        new Date(t.date_debut) <= new Date() &&
-                        (!t.date_fin || new Date(t.date_fin) > new Date()),
-                    )?.tarif_horaire_eur || 0,
-                  ).toFixed(2)}
-                  €/h
-                </div>
-
-                <div style={{ fontSize: '12px', color: 'var(--c-text-2)' }}>
-                  {professeur.tarifs.length} tarif{professeur.tarifs.length > 1 ? 's' : ''} dans l'historique
-                </div>
-              </div>
-            ) : (
-              <div style={{ color: 'var(--c-text-3)' }}>📭 Aucun tarif défini</div>
-            )}
-          </AdminCardBody>
-        </AdminCard>
-        </div>
-
-        {/* Activité */}
-        <AdminCard>
-          <AdminCardHeader title="📊 Activité" />
-
-          <AdminCardBody>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: ADMIN_SPACING.lg }}>
-              <div>
-                <div style={{ fontSize: '12px', color: 'var(--c-text-2)', fontWeight: 600, marginBottom: '4px' }}>
-                  HEURES ENCODÉES (CE MOIS)
-                </div>
-                <div style={{ fontSize: '20px', fontWeight: 'bold' }}>
-                  {professeur.timesheets_count || 0}h
-                </div>
-              </div>
-
-              <div>
-                <div style={{ fontSize: '12px', color: 'var(--c-text-2)', fontWeight: 600, marginBottom: '4px' }}>
-                  TIMESHEETS
-                </div>
-                <div style={{ fontSize: '14px' }}>
-                  {professeur.timesheets_submitted || 0} soumis
-                </div>
-              </div>
-            </div>
-          </AdminCardBody>
-
-          <AdminCardFooter>
-            <AdminButton
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate(`/admin/timesheets?professeur=${id}`)}
-            >
-              Voir timesheets
-            </AdminButton>
-          </AdminCardFooter>
-        </AdminCard>
-        </Pliable>
-
-        {/* EMP-01 : employeur par mois */}
-        <Pliable titre="Employeur par mois">
-          <div style={{ marginTop: ADMIN_SPACING.lg }}>
-            <EmployeurMoisSection professeurId={professeur.id} professeurNom={`${professeur.prenom} ${professeur.nom}`} />
           </div>
         </Pliable>
 

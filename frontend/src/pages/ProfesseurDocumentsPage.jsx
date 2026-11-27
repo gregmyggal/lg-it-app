@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import client from '../api/client';
-import { AdminPageHeader, AdminPageContent } from '../components/AdminPageLayout';
+import { AdminPageContent } from '../components/AdminPageLayout';
 import DocumentsPaieListe from '../components/documents/DocumentsPaieListe';
+import ProfesseurEntete from '../components/professeurs/ProfesseurEntete';
 import ProfesseurOnglets from '../components/professeurs/ProfesseurOnglets';
 
 /** PAIE-01 : onglet « Documents signés » du dossier d'un professeur (staff). */
@@ -16,11 +17,7 @@ export default function ProfesseurDocumentsPage() {
 
   return (
     <>
-      <AdminPageHeader
-        icon="👨‍🏫"
-        title={professeur ? `${professeur.prenom} ${professeur.nom}` : 'Dossier du professeur'}
-        description={professeur?.statut === 'actif' ? 'Actif' : professeur ? 'Archivé · documents conservés' : undefined}
-      />
+      <ProfesseurEntete professeur={professeur} />
       <AdminPageContent>
         <ProfesseurOnglets id={id} />
         <DocumentsPaieListe professeurId={id} />
