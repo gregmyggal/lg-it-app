@@ -7,7 +7,7 @@ export default function ProfesseurOnglets({ id }) {
     { to: `/admin/professeurs/${id}`, label: 'Identité & contrat', end: true },
     { to: `/admin/professeurs/${id}/tarifs`, label: 'Rémunération' },
     { to: `/admin/professeurs/${id}/documents`, label: 'Documents signés' },
-    { to: '/admin/timesheets', label: 'Heures / mois' },
+    { to: `/admin/professeurs/${id}/heures`, label: 'Heures / mois' },
   ];
   return (
     <nav aria-label="Dossier du professeur" style={{ display: 'flex', gap: 2, overflowX: 'auto', borderBottom: `1px solid ${ADMIN_COLORS.border}`, marginBottom: ADMIN_SPACING.lg }}>

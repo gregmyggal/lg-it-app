@@ -11,6 +11,7 @@ import ProfesseurTariffList from '../components/ProfesseurTariffList';
 import ProfesseurTariffForm from '../components/ProfesseurTariffForm';
 import ProfesseurTariffTerminateModal from '../components/ProfesseurTariffTerminateModal';
 import AdminButton from '../components/AdminButton';
+import ProfesseurOnglets from '../components/professeurs/ProfesseurOnglets';
 
 export default function ProfesseurTariffPage() {
   const { id } = useParams();
@@ -110,11 +111,12 @@ export default function ProfesseurTariffPage() {
     <>
       <AdminPageHeader
         icon="💰"
-        title={`Tarifs - ${professeur.prenom} ${professeur.nom}`}
-        description="Gérez les tarifs horaires et leur historique"
+        title={`${professeur.prenom} ${professeur.nom}`}
+        description="Rémunération · tarifs horaires et leur historique"
       />
 
       <AdminPageContent>
+        <ProfesseurOnglets id={id} />
         {error && (
           <div style={{
             background: 'var(--tone-error-bg)',
