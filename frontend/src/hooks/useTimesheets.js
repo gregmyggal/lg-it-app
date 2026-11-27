@@ -229,3 +229,8 @@ export function encoderSeancesDirection(professeurId, payload) {
 export function supprimerSaisieDirection(id, motif) {
   return client.post(`/timesheets/${id}/supprimer-direction`, { motif });
 }
+
+/** TS-10 : la direction ou l'admin rattache une ligne d'heures libres à une séance allouée sans heures. */
+export function associerSeanceDirection(professeurId, payload) {
+  return client.post(`/professeurs/${professeurId}/timesheets-mois/associer-seance`, payload).then((res) => res.data);
+}

@@ -34,6 +34,9 @@ class TimesheetAudit extends Model
     /** Ligne supprimée par la direction/admin (mois en brouillon) ; `avant` garde le contenu de la ligne, motif obligatoire. */
     public const ACTION_SUPPRESSION_DIRECTION = 'suppression_direction';
 
+    /** TS-10 : ligne d'heures libres rattachée à une séance par la direction/admin (avant/après : séance, date, cours, type, heures). */
+    public const ACTION_ASSOCIATION_SEANCE = 'association_seance';
+
     /** CLS-08 : heure détachée de sa séance lors de la suppression forcée de la classe. */
     public const ACTION_CLASSE_SUPPRIMEE = 'classe_supprimee';
 

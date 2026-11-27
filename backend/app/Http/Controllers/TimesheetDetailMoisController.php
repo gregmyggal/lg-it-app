@@ -76,6 +76,8 @@ class TimesheetDetailMoisController extends Controller
 
         $resume = collect($synthese->synthese((int) $v['annee'], (int) $v['mois'], $request->user())['professeurs'])->firstWhere('professeur_id', $professeur->id);
 
+        $encodage = app(\App\Services\TimesheetEncodageDirectionService::class)->etat($professeur, (int) $v['annee'], (int) $v['mois']);
+
         return response()->json([
             'professeur' => ['id' => $professeur->id, 'nom' => trim($professeur->prenom.' '.$professeur->nom)],
             'periode' => ['annee' => (int) $v['annee'], 'mois' => (int) $v['mois'], 'plafond_journalier_eur' => $plafond],
@@ -88,7 +90,8 @@ class TimesheetDetailMoisController extends Controller
             'notes_internes' => app(\App\Services\TimesheetNoteService::class)->pourMois($professeur, (int) $v['annee'], (int) $v['mois'], $request->user()),
             'soumission_forcee' => app(\App\Services\TimesheetSoumissionForceeService::class)->etat($professeur, (int) $v['annee'], (int) $v['mois']),
             'ajout_heures' => app(\App\Services\TimesheetAjoutDirectionService::class)->etat($professeur, (int) $v['annee'], (int) $v['mois']),
-            'encodage_seances' => app(\App\Services\TimesheetEncodageDirectionService::class)->etat($professeur, (int) $v['annee'], (int) $v['mois']),
+            'encodage_seances' => $encodage,
+            'association_seances' => app(\App\Services\TimesheetAssociationSeanceService::class)->etat($professeur, (int) $v['annee'], (int) $v['mois'], $encodage['seances']),
             'remise_brouillon' => app(\App\Services\TimesheetConfirmationService::class)->etatRemiseBrouillon($professeur, (int) $v['annee'], (int) $v['mois']),
             'signature' => ($sig = $signatures->derniere($professeur, (int) $v['annee'], (int) $v['mois'])) ? $signatures->preuve($sig, $request->user()) : null,
             'pdf' => [

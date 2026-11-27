@@ -6,6 +6,7 @@ import { Table, Th, Td, Tr } from '../ui/Table';
 import { LoadingBlock, ErrorBlock } from '../ui/DataStates';
 import AdapterSaisieModal from './AdapterSaisieModal';
 import AjouterHeuresDirectionModal from './AjouterHeuresDirectionModal';
+import AssocierSeanceModal from './AssocierSeanceModal';
 import SupprimerSaisieModal from './SupprimerSaisieModal';
 import SeancesAEncoder from './SeancesAEncoder';
 import LisserMoisModal from './LisserMoisModal';
@@ -37,6 +38,7 @@ const LIBELLE_CHAMP = { nombre_heures: 'Heures', date_prestation: 'Date', type_a
 
 function texteAudit(h) {
   if (h.action === 'ajout_direction') return `Heures ajoutées par la direction : ${LIBELLE_TYPE[h.apres.type_activite] || h.apres.type_activite} ${formatHeures(h.apres.nombre_heures)}`;
+  if (h.action === 'association_seance') return `Heures libres rattachées à une séance : ${formatDateCourte(h.avant.date_prestation)} → ${formatDateCourte(h.apres.date_prestation)}`;
   if (h.action === 'suppression_direction') return `Ligne supprimée par la direction : ${LIBELLE_TYPE[h.avant.type_activite] || h.avant.type_activite} ${formatHeures(h.avant.nombre_heures)} du ${formatDateCourte(h.avant.date_prestation)}`;
   if (h.action === 'soumission_forcee') return 'Mois soumis par la direction à la place du professeur';
   if (h.action === 'remise_brouillon') return 'Remise en brouillon par la direction';
@@ -101,6 +103,7 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
   const detail = useDetailMois(professeurId, annee, moisNum);
   const [adapter, setAdapter] = useState(null);
   const [supprimer, setSupprimer] = useState(null);
+  const [associer, setAssocier] = useState(null); // null = fermé, sinon { seanceId, timesheetId }
   const [lisser, setLisser] = useState(undefined); // undefined = fermé, null = auto, objet = saisie (manuel)
   const [valider, setValider] = useState(false);
   const [deverrouillage, setDeverrouillage] = useState(null); // null = fermé, sinon motif
@@ -122,6 +125,7 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
 
   const d = detail.data;
   const soumises = useMemo(() => (d?.lignes || []).filter((t) => t.statut_validation === 'soumis' && t.can?.validate), [d]);
+  const rattachees = useMemo(() => new Set((d?.historique || []).filter((h) => h.action === 'association_seance').map((h) => h.timesheet_id)), [d]);
   const modifiees = useMemo(() => new Set((d?.historique || []).map((h) => h.timesheet_id)), [d]);
   const nbDepassements = d?.jours.filter((j) => j.depasse).length || 0;
   const totaux = useMemo(() => (d?.lignes || []).reduce((a, t) => ({ h: a.h + Number(t.nombre_heures), e: a.e + (Number(t.montant_brut) || 0) }), { h: 0, e: 0 }), [d]);
@@ -327,6 +331,8 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
             annee={annee}
             mois={moisNum}
             etat={d.encodage_seances}
+            association={d.association_seances}
+            onAssocier={(seanceId) => setAssocier({ seanceId, timesheetId: null })}
             onDone={recharger}
           />
 
@@ -347,6 +353,9 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
                             <StatutBadge label="Ajoutée par la direction" tone="info" /> {t.ajoute_par.nom}
                           </span>
                         )}
+                        {rattachees.has(t.id) && (
+                          <span style={{ display: 'block', marginTop: 2, fontSize: 12 }}><StatutBadge label="Rattachée à une séance" tone="info" /></span>
+                        )}
                         {t.ajoute_par && t.commentaire && <span style={{ display: 'block', fontSize: 12 }}>« {t.commentaire} »</span>}
                       </Td>
                       <Td label="Type">{TYPES_ACTIVITE[t.type_activite]?.label || t.type_activite}</Td>
@@ -363,6 +372,9 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
                               <AdminButton variant="secondary" size="sm" onClick={() => setAdapter(t)}>Adapter</AdminButton>
                               {t.statut_validation !== 'brouillon' && <AdminButton variant="secondary" size="sm" onClick={() => setLisser(t)}>Lisser</AdminButton>}
                             </>
+                          )}
+                          {!t.course_session_id && d.association_seances?.lignes_libres.find((x) => x.id === t.id)?.seances_possibles.length > 0 && (
+                            <AdminButton variant="secondary" size="sm" onClick={() => setAssocier({ seanceId: null, timesheetId: t.id })}>Rattacher à une séance…</AdminButton>
                           )}
                           {t.can?.delete_direction && (
                             <AdminButton variant="secondary" size="sm" onClick={() => setSupprimer(t)}>Supprimer</AdminButton>
@@ -581,6 +593,20 @@ export default function DetailProfesseurMois({ professeurId, mois, onRetour, onC
                 setTimeout(() => document.getElementById('seances-sans-heures')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
               }}
               onClose={() => setForcer(false)}
+            />
+          )}
+          {associer && (
+            <AssocierSeanceModal
+              professeurId={professeurId}
+              prenom={d.professeur.nom.split(' ')[0]}
+              annee={annee}
+              mois={moisNum}
+              etat={d.encodage_seances}
+              association={d.association_seances}
+              seanceId={associer.seanceId}
+              timesheetId={associer.timesheetId}
+              onClose={() => setAssocier(null)}
+              onDone={(m) => { setAssocier(null); recharger(m); }}
             />
           )}
           {supprimer && <SupprimerSaisieModal saisie={supprimer} onClose={() => setSupprimer(null)} onDone={(m) => { setSupprimer(null); recharger(m); }} />}
