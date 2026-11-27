@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portail paie — Maquettes PAIE-01</title>
+<style>
+:root{--p:#2563eb;--bd:#e5e7eb;--t1:#111827;--t3:#6b7280;--ok:#047857;--okl:#d1fae5;--wl:#fef3c7;--wd:#92400e;--rl:#fee2e2;--rd:#b91c1c;--bg:#f3f4f6}
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 -apple-system,Segoe UI,sans-serif;color:var(--t1);background:var(--bg)}
+h1,h2,p{margin:0}
+.bar{position:sticky;top:0;background:#1f2937;color:#fff;padding:8px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:9}
+.bar strong{color:#fbbf24;margin-right:6px}
+.bar button{background:#374151;color:#fff;border:1px solid #4b5563;border-radius:6px;padding:4px 10px;cursor:pointer}
+.bar button[aria-pressed=true]{background:#fff;color:#111827;font-weight:700}
+.note{max-width:1000px;margin:16px auto;padding:10px 14px;background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px;color:#78350f;font-size:13px}
+.screen{display:none;max-width:1000px;margin:0 auto 40px;padding:0 16px}.screen.on{display:block}
+.card{background:#fff;border:1px solid var(--bd);border-radius:8px;margin-bottom:12px}
+.card h2{font-size:15px;padding:12px 16px;border-bottom:1px solid var(--bd)}
+.b{padding:14px 16px}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:9999px;padding:2px 10px}
+.g{background:var(--okl);color:var(--ok)}.o{background:var(--wl);color:var(--wd)}.r{background:var(--rl);color:var(--rd)}.gr{background:#e5e7eb;color:#374151}
+.btn{border-radius:6px;padding:6px 12px;border:1px solid #d1d5db;background:#fff;font-weight:600;cursor:pointer}
+.btn.p{background:var(--p);color:#fff;border-color:var(--p)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--t3);font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--bd)}th{font-size:12px;color:var(--t3);text-transform:uppercase}
+.ban{padding:10px 12px;border-radius:6px;background:var(--wl);color:var(--wd);border:1px solid #fcd34d;margin-bottom:12px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin-bottom:12px;overflow-x:auto}
+.tabs span{padding:9px 14px;white-space:nowrap;color:var(--t3)}.tabs .a{color:var(--p);font-weight:700;border-bottom:2px solid var(--p)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:8px 14px}.chip b{display:block;font-size:20px}
+.phone{width:375px;max-width:100%;margin:0 auto}
+.doc{border:1px solid var(--bd);border-radius:8px;padding:12px;margin-bottom:8px;background:#fff}
+.hl{outline:2px dashed #10b981;outline-offset:3px}
+.wrap{display:grid;grid-template-columns:1fr 375px;gap:20px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="bar"><strong>PAIE-01</strong>
+<button data-s="s1" aria-pressed="true">1 · Mes documents (prof)</button>
+<button data-s="s2" aria-pressed="false">2 · Dossier : Documents signés</button>
+<button data-s="s3" aria-pressed="false">3 · Dossier : Identité &amp; Rémunération</button>
+<button data-s="s4" aria-pressed="false">4 · Liste RH/paie (tranche 2)</button>
+<button data-s="s5" aria-pressed="false">5 · Zip annuel</button></div>
+<div class="note">Maquette statique (données fictives) à valider avant développement. Les écrans 1, 2, 3 et 5 forment la tranche 1 ; l'écran 4 est la tranche 2.</div>
+
+<!-- 1 -->
+<section class="screen on" id="s1"><div class="wrap">
+<div>
+<div class="row" style="justify-content:space-between;margin-bottom:8px"><h1>Mes documents</h1><label>Année <select><option>2026</option><option>2025</option></select></label></div>
+<p class="muted" style="margin-bottom:10px">9 fiches signées en 2026 · <a href="#">Vérifier une signature</a></p>
+<div class="ban">1 fiche à signer : octobre 2026. <a href="#">Aller à Mon mois</a></div>
+<div class="card"><h2>2026</h2><table>
+<tr><th>Mois</th><th>Employeur</th><th>Total</th><th>Statut</th><th></th></tr>
+<tr><td>Octobre</td><td>Logiscool ASBL</td><td>284,00 €</td><td><span class="badge o">À signer</span></td><td><button class="btn">Signer</button></td></tr>
+<tr><td>Septembre</td><td>Logiscool ASBL</td><td>312,00 €</td><td><span class="badge g">Signée le 03/10</span><br><details><summary class="muted">1 version précédente (remplacée)</summary><span class="muted">v1 · signée le 30/09 · remplacée le 03/10</span></details></td><td><button class="btn p">Télécharger</button></td></tr>
+<tr><td>Août</td><td>Logiscool ASBL</td><td>150,00 €</td><td><span class="badge g">Signée le 02/09</span></td><td><button class="btn p">Télécharger</button></td></tr>
+</table></div>
+</div>
+<div class="phone"><p class="muted" style="text-align:center">Mobile</p>
+<div class="ban">1 fiche à signer · Mon mois</div>
+<div class="doc"><b>Septembre 2026</b> <span class="badge g">Signée le 03/10</span><div class="muted">Logiscool ASBL · 312,00 €</div><button class="btn p" style="width:100%;margin-top:8px">Télécharger</button></div>
+<div class="doc"><b>Août 2026</b> <span class="badge g">Signée le 02/09</span><div class="muted">Logiscool ASBL · 150,00 €</div><button class="btn p" style="width:100%;margin-top:8px">Télécharger</button></div>
+<div class="doc muted">Vide : « Vos fiches de défraiement signées apparaîtront ici après la validation de votre premier mois. »</div>
+</div></div></section>
+
+<!-- 2 -->
+<section class="screen" id="s2">
+<div class="card"><div class="b row" style="justify-content:space-between"><div><h1>Camille Dupont <span class="badge g">Actif</span></h1><p class="muted">CDI · Employeur du mois : Logiscool ASBL</p></div>
+<div class="row"><span class="badge r">2 mois à régulariser</span><span class="badge o">IBAN manquant</span></div></div></div>
+<div class="tabs"><span>Identité &amp; contrat</span><span>Rémunération</span><span class="a">Documents signés</span><span>Heures / mois</span><span class="muted">Historique d'accès (suite)</span></div>
+<div class="card"><div class="b row"><label>Année <select><option>2026</option></select></label><label>Employeur <select><option>Tous</option></select></label><label>Statut <select><option>Tous</option></select></label><span style="flex:1"></span><button class="btn p hl">Zip de l'année</button></div>
+<table><tr><th>Mois</th><th>Employeur</th><th>Total</th><th>Version</th><th>Signature</th><th></th></tr>
+<tr><td>Septembre</td><td>Logiscool ASBL</td><td>312,00 €</td><td>v2</td><td><span class="badge g">Signée 03/10</span></td><td><button class="btn">Aperçu</button> <button class="btn p">Télécharger</button></td></tr>
+<tr><td>Août</td><td>Logiscool ASBL</td><td>150,00 €</td><td>v1</td><td><span class="badge g">Signée 02/09</span></td><td><button class="btn">Aperçu</button> <button class="btn p">Télécharger</button></td></tr>
+<tr><td>Juillet</td><td>—</td><td>—</td><td>—</td><td><span class="badge r">Fiche non générée</span></td><td><a href="#">Générer la fiche</a></td></tr>
+</table></div>
+<p class="muted">Archivé : mêmes documents, consultables, non supprimables. Mobile : tableau → cartes, onglets défilants.</p></section>
+
+<!-- 3 -->
+<section class="screen" id="s3">
+<div class="tabs"><span class="a">Identité &amp; contrat</span><span class="a" style="border:0;color:var(--t3);font-weight:400">Rémunération</span><span>Documents signés</span><span>Heures / mois</span></div>
+<div class="card"><h2>Identité &amp; contrat</h2><div class="b">Camille Dupont · camille@exemple.be · CDI<br>Entrée 01/09/2024 · Sortie : — <br>IBAN : BE** **** **** 1234 <button class="btn">Afficher (journalisé)</button><br>Accès : connecté le 12/11</div></div>
+<div class="card"><h2>Rémunération</h2><div class="b"><b>Tarif courant : 28,00 €/h</b> depuis 01/09/2025 <button class="btn">Nouvelle période</button>
+<table><tr><th>Début</th><th>Fin</th><th>Tarif</th></tr><tr><td>01/09/2025</td><td>—</td><td>28,00 €</td></tr><tr><td>01/09/2024</td><td>31/08/2025</td><td>25,00 €</td></tr></table>
+<p class="muted">Employeur par mois : Logiscool ASBL (sept. 2026)</p></div></div></section>
+
+<!-- 4 -->
+<section class="screen" id="s4">
+<h1 style="margin-bottom:10px">Professeurs</h1>
+<div class="chips"><div class="chip">À régulariser<b>4</b></div><div class="chip">Documents manquants<b>2</b></div><div class="chip">Échéances &lt; 60 j<b>1</b></div><div class="chip">Données paie incomplètes<b>3</b></div></div>
+<div class="card"><div class="b row"><input placeholder="Nom ou email" style="padding:6px"><select><option>Actifs</option></select><select><option>Contrat</option></select><select><option>Employeur</option></select><span style="flex:1"></span><button class="btn">Inviter la sélection</button><button class="btn p">Export CSV paie</button></div>
+<table><tr><th><input type="checkbox"></th><th>Professeur</th><th>Contrat</th><th>Employeur</th><th>Tarif</th><th>Échéance</th><th>À régulariser</th><th>Documents</th><th>Accès</th></tr>
+<tr><td><input type="checkbox"></td><td>Camille Dupont</td><td>CDI</td><td>ASBL</td><td>28,00 €</td><td>—</td><td><span class="badge r">2</span></td><td>9 / 11</td><td><span class="badge g">Actif</span></td></tr>
+<tr><td><input type="checkbox"></td><td>Marc Leroy</td><td>CDD</td><td>ASBL</td><td>25,00 €</td><td><span class="badge o">31/12</span></td><td>—</td><td>11 / 11</td><td><span class="badge o">Invité</span></td></tr></table></div></section>
+
+<!-- 5 -->
+<section class="screen" id="s5"><div class="card" style="max-width:520px;margin:20px auto"><h2>Zip de l'année 2026 — Camille Dupont</h2><div class="b">
+<p>Contenu : 9 fiches PDF (dernière version de chaque mois) + index.csv.<br>Fichier : <code>dossier-paie-DUPONT-2026.zip</code></p>
+<div class="ban" style="margin-top:10px">Cet export contient des données de paie. Il sera enregistré dans le journal d'accès (qui, quand).</div>
+<div class="row" style="justify-content:flex-end"><button class="btn">Annuler</button><button class="btn p">Télécharger le zip</button></div></div></div></section>
+
+<script>
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('.bar button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s));});
+</script>
+</body></html>

@@ -21,6 +21,7 @@ import RemplacerPlusieursModal from './professeurs/RemplacerPlusieursModal';
 import FicheRapideProfesseur from './professeurs/FicheRapideProfesseur';
 import ModifierProfesseurModal from './professeurs/ModifierProfesseurModal';
 import Pliable from './Pliable';
+import ProfesseurOnglets from './professeurs/ProfesseurOnglets';
 import { useToast } from '../hooks/useToast';
 import { formatDate } from '../utils/dates';
 
@@ -114,6 +115,8 @@ export default function AdminProfesseurDetail() {
             ✓ {success}
           </div>
         )}
+
+        <ProfesseurOnglets id={id} />
 
         <FicheRapideProfesseur
           professeur={professeur}

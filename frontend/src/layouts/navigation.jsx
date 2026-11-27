@@ -39,7 +39,10 @@ export function navigationPour(user) {
         { to: '/timesheets', label: 'Mon mois', icone: 'mois' },
         { to: '/mes-classes', label: 'Classes', icone: 'classes' },
       ],
-      groupes: [{ label: 'Ressources', items: [{ to: '/mes-ressources', label: 'Liens de mes cours' }] }],
+      groupes: [
+        { label: 'Paie', items: [{ to: '/mes-documents', label: 'Mes documents' }] },
+        { label: 'Ressources', items: [{ to: '/mes-ressources', label: 'Liens de mes cours' }] },
+      ],
       dernierOnglet: 'Moi',
     };
   }

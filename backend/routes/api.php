@@ -18,6 +18,7 @@ use App\Http\Controllers\CoursController;
 use App\Http\Controllers\DepotFichierController;
 use App\Http\Controllers\DepotPartageController;
 use App\Http\Controllers\DepotPublicController;
+use App\Http\Controllers\DocumentsPaieController;
 use App\Http\Controllers\CourseSessionController;
 use App\Http\Controllers\CoursLienController;
 use App\Http\Controllers\CoursRessourceController;
@@ -253,6 +254,10 @@ Route::middleware(['auth:sanctum', EnsureCompteActif::class])->group(function ()
     // TS-04 : versions soumise / validée d'un mois (lecture seule).
     Route::get('/professeurs/{professeur}/timesheets-mois/versions', [TimesheetVersionController::class, 'show']);
     Route::get('/timesheets/mes-versions', [TimesheetVersionController::class, 'moi']);
+    // PAIE-01 : documents de paie consolidés (professeur : les siens ; staff : dossier d'un professeur).
+    Route::get('/mes-documents', [DocumentsPaieController::class, 'moi']);
+    Route::get('/professeurs/{professeur}/documents', [DocumentsPaieController::class, 'index']);
+    Route::get('/professeurs/{professeur}/documents/zip', [DocumentsPaieController::class, 'zip']);
     // TS-06 : notes internes (direction et admin uniquement).
     Route::get('/timesheets-mois/notes-presence', [TimesheetNoteController::class, 'presence']);
     Route::put('/professeurs/{professeur}/timesheets-mois/notes', [TimesheetNoteController::class, 'enregistrer']);

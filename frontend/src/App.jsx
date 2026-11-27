@@ -11,6 +11,8 @@ import CoursLiensPage from './pages/CoursLiensPage';
 import NotFoundPage from './pages/NotFoundPage';
 import CoursLiensHistoriquePage from './pages/CoursLiensHistoriquePage';
 import MesClassesPage from './pages/MesClassesPage';
+import MesDocumentsPage from './pages/MesDocumentsPage';
+import ProfesseurDocumentsPage from './pages/ProfesseurDocumentsPage';
 import MesClasseSessionsPage from './pages/MesClasseSessionsPage';
 import TimesheetsPage from './pages/TimesheetsPage';
 import AnniversairesAdminPage from './pages/admin/AnniversairesAdminPage';
@@ -334,6 +336,22 @@ export default function App() {
               element={
                 <ProtectedRoute roles={STAFF}>
                   <AdminProfesseurDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="admin/professeurs/:id/documents"
+              element={
+                <ProtectedRoute roles={STAFF}>
+                  <ProfesseurDocumentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="mes-documents"
+              element={
+                <ProtectedRoute roles={['professeur']}>
+                  <MesDocumentsPage />
                 </ProtectedRoute>
               }
             />
