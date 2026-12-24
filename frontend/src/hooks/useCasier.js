@@ -41,5 +41,14 @@ export const fermerDepot = (classeId) => client.delete(`${base(classeId)}/ouvert
 export const ajouterEnfants = (classeId, prenoms) => client.post(`${base(classeId)}/enfants`, { prenoms });
 export const retirerEnfant = (classeId, id) => client.delete(`${base(classeId)}/enfants/${id}`);
 export const reinitialiserImages = (classeId, id, images) => client.post(`${base(classeId)}/enfants/${id}/reinitialiser`, images ? { images } : {});
+/** DEP-03 (direction) : aperçu puis suppression des espaces enfants. */
+export function useEspaces(classeId, enabled = true) {
+  return useApiQuery(() => apercuEspaces(classeId), [classeId], { enabled: enabled && Boolean(classeId) });
+}
+export const apercuEspaces = (classeId) => client.get(`${base(classeId)}/espaces`).then((r) => r.data.data);
+export const supprimerEspace = (classeId, enfantId) => client.delete(`${base(classeId)}/espaces/${enfantId}`);
+export const supprimerEspaces = (classeId) => client.delete(`${base(classeId)}/espaces`).then((r) => r.data.data);
+export const apercuEspacesAnnee = (anneeId) => client.get(`/annees-scolaires/${anneeId}/espaces`).then((r) => r.data.data);
+export const supprimerEspacesAnnee = (anneeId) => client.delete(`/annees-scolaires/${anneeId}/espaces`).then((r) => r.data.data);
 export const verifierFichiers = (classeId, ids) => client.post(`${base(classeId)}/fichiers/verifier`, { fichier_ids: ids });
 export const attribuerFichier = (classeId, id, enfantId) => client.patch(`${base(classeId)}/fichiers/${id}`, { enfant_id: enfantId });

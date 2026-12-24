@@ -13,6 +13,8 @@ import ClasseSessionsTable from '../../components/classes/ClasseSessionsTable';
 import SessionAdjustModal from '../../components/classes/SessionAdjustModal';
 import ProfesseursClasseSection from '../../components/professeurs/ProfesseursClasseSection';
 import FichiersStage from '../../components/depot/FichiersStage';
+import AlerteLiens from '../../components/depot/AlerteLiens';
+import { apercuEspaces, supprimerEspaces, useEspaces } from '../../hooks/useCasier';
 import ProfesseursSessionModal from '../../components/professeurs/ProfesseursSessionModal';
 import { useProfesseursListe } from '../../hooks/useProfesseursClasses';
 import { useLiensCours } from '../../hooks/useLiens';
@@ -44,6 +46,9 @@ export default function ClasseDetailPage() {
   const [ajustement, setAjustement] = useState(null); // { session, mode }
   const [suppression, setSuppression] = useState(null); // { etape: 'confirmer'|'refus', message, resume?, forcable? } (CLS-08)
   const [enCours, setEnCours] = useState(false);
+  const [archivage, setArchivage] = useState(null); // { apercu } : dialogue d'archivage quand des espaces enfants existent
+  const [avecEspaces, setAvecEspaces] = useState(false);
+  const espaces = useEspaces(id);
   const mobile = useMediaQuery('(max-width: 860px)');
   const [modifierCreneau, setModifierCreneau] = useState(false);
   const [plusActions, setPlusActions] = useState(false);
@@ -153,13 +158,38 @@ export default function ClasseDetailPage() {
     recharger();
   }
 
+  /** DEP-03 : s'il reste des espaces enfants, on propose (sans l'imposer) de les supprimer en archivant. */
   async function archiver() {
+    setEnCours(true);
+    const apercu = await apercuEspaces(c.id).catch(() => null);
+    setEnCours(false);
+    if (apercu && (apercu.nb_fiches > 0 || apercu.nb_fichiers > 0)) {
+      setSuppression(null);
+      setAvecEspaces(false);
+      setArchivage({ apercu });
+      return;
+    }
+    await confirmerArchivage(false);
+  }
+
+  async function confirmerArchivage(supprimerAussi) {
     setEnCours(true);
     try {
       await modifierClasse(c.id, { statut: STATUT_CLASSE_ARCHIVEE });
-      toast.success('Classe archivée. Elle reste consultable avec tout son historique.');
       setSuppression(null);
+      setArchivage(null);
+      if (!supprimerAussi) {
+        toast.success('Classe archivée. Elle reste consultable avec tout son historique.');
+      } else {
+        try {
+          await supprimerEspaces(c.id);
+          toast.success('Archivage fait. Espaces enfants supprimés.');
+        } catch {
+          toast.error("Archivé, mais les espaces n'ont pas été supprimés. Réessayez depuis la classe.");
+        }
+      }
       recharger();
+      espaces.reload();
     } catch (err) {
       toast.error(getErrorMessage(err, "La classe n'a pas pu être archivée."));
     } finally {
@@ -294,6 +324,11 @@ export default function ClasseDetailPage() {
       <AdminPageContent>
         {estClasseArchivee(c.statut) && (
           <Banner tone="info">
+            {(espaces.data?.nb_fiches > 0 || espaces.data?.nb_fichiers > 0) && (
+              <div style={{ marginBottom: ADMIN_SPACING.sm }}>
+                Espaces enfants conservés : {espaces.data.nb_fiches} fiche(s), {espaces.data.nb_fichiers} fichier(s). <Link to={`/depot-enfants/${c.id}`}>Voir et supprimer</Link>
+              </div>
+            )}
             {estStage ? 'Ce stage est archivé' : 'Cette classe est archivée'} : ses séances à venir sans heures encodées sont masquées des plannings.{' '}
             {c.can?.update && (
               <AdminButton size="sm" variant="secondary" onClick={reactiver} loading={enCours}>
@@ -351,7 +386,8 @@ export default function ClasseDetailPage() {
           <ProfesseursClasseSection classe={c} titreClasse={titre} onChange={sessions.reload} />
         </div>
 
-        <FichiersStage classeId={c.id} />
+        {/* La clé recharge la liste après une suppression des espaces enfants. */}
+        <FichiersStage key={espaces.data?.nb_fichiers ?? 'espaces'} classeId={c.id} />
 
         {estStage && (c.periodes || [])[0] && (
           <PeriodeBloc
@@ -456,6 +492,29 @@ export default function ClasseDetailPage() {
           onClose={() => setRemplacement(null)}
           onDone={apresProfesseurs}
         />
+      )}
+
+      {archivage && (
+        <AdminModal
+          isOpen
+          title={`Archiver ${estStage ? 'le stage' : 'la classe'} « ${titre} » ?`}
+          onClose={() => setArchivage(null)}
+          footer={
+            <>
+              <AdminButton variant="secondary" onClick={() => setArchivage(null)}>Annuler</AdminButton>
+              <AdminButton variant={avecEspaces ? 'danger' : 'primary'} loading={enCours} onClick={() => confirmerArchivage(avecEspaces)}>
+                {avecEspaces ? 'Archiver et supprimer les espaces' : 'Archiver'}
+              </AdminButton>
+            </>
+          }
+        >
+          <p style={{ marginTop: 0 }}>L'archivage est réversible. La suppression des espaces enfants ne l'est pas.</p>
+          <label style={{ display: 'flex', gap: ADMIN_SPACING.sm, fontWeight: 600 }}>
+            <input type="checkbox" checked={avecEspaces} onChange={(e) => setAvecEspaces(e.target.checked)} />
+            Supprimer aussi les espaces enfants ({archivage.apercu.nb_fiches} fiche(s), {archivage.apercu.nb_fichiers} fichier(s))
+          </label>
+          {avecEspaces && <div style={{ marginTop: ADMIN_SPACING.md }}><AlerteLiens apercu={archivage.apercu} /></div>}
+        </AdminModal>
       )}
 
       {suppression?.etape === 'confirmer' && (

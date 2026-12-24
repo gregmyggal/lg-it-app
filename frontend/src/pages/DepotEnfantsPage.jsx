@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import AdminButton from '../components/AdminButton';
 import AdminModal from '../components/AdminModal';
+import AlerteLiens from '../components/depot/AlerteLiens';
 import Banner from '../components/ui/Banner';
 import { Section } from '../components/ui/Card';
 import { ErrorBlock, LoadingBlock } from '../components/ui/DataStates';
 import LinkButton from '../components/ui/LinkButton';
-import { ajouterEnfants, fermerDepot, nomImage, ouvrirDepot, reinitialiserImages, retirerEnfant, useDepotEnfants } from '../hooks/useCasier';
+import { ajouterEnfants, fermerDepot, nomImage, ouvrirDepot, reinitialiserImages, retirerEnfant, supprimerEspace, supprimerEspaces, useDepotEnfants, useEspaces } from '../hooks/useCasier';
 import { useAuth } from '../auth/AuthContext';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../api/errors';
@@ -26,6 +27,13 @@ export default function DepotEnfantsPage() {
   const [aRetirer, setARetirer] = useState(null);
   const [images, setImages] = useState([]);
   const [occupe, setOccupe] = useState(false);
+  const [aSupprimer, setASupprimer] = useState(null); // enfant dont on supprime l'espace, ou 'tous'
+  const [compris, setCompris] = useState(false);
+  const direction = user?.role !== 'professeur';
+  const espaces = useEspaces(id, direction);
+  const apercu = espaces.data;
+  const rechargerEspaces = espaces.reload;
+  const cible = aSupprimer && aSupprimer !== 'tous' ? apercu?.enfants.find((x) => x.id === aSupprimer.id) : apercu;
   const data = etat.data;
   const { reload } = etat;
   const ouvert = Boolean(data?.code);
@@ -59,6 +67,22 @@ export default function DepotEnfantsPage() {
 
   async function reinitialiser(paire) {
     if (await agir(() => reinitialiserImages(id, aReinitialiser.id, paire), 'Images réinitialisées.')) fermerDialogue();
+  }
+
+  // Les nombres annoncés sont rechargés à l'ouverture du dialogue (des fichiers arrivent pendant la séance).
+  function demanderSuppression(qui) {
+    rechargerEspaces();
+    setCompris(false);
+    setASupprimer(qui);
+  }
+
+  async function supprimerDefinitivement() {
+    const tous = aSupprimer === 'tous';
+    const ok = await agir(() => (tous ? supprimerEspaces(id) : supprimerEspace(id, aSupprimer.id)), tous ? 'Espaces enfants supprimés.' : `Espace de ${aSupprimer.prenom} supprimé.`);
+    if (ok) {
+      setASupprimer(null);
+      rechargerEspaces();
+    }
   }
 
   const retour = user?.role === 'professeur' ? `/mes-classes/${id}` : `/admin/classes/${id}`;
@@ -105,6 +129,9 @@ export default function DepotEnfantsPage() {
                   <span style={{ display: 'flex', gap: ADMIN_SPACING.sm }}>
                     <AdminButton size="sm" variant={e.bloque ? 'primary' : 'secondary'} onClick={() => setAReinitialiser(e)} aria-label={`Réinitialiser les images de ${e.prenom}`}>Réinitialiser les images</AdminButton>
                     <AdminButton size="sm" variant="secondary" onClick={() => setARetirer(e)} aria-label={`Retirer ${e.prenom}`}>Retirer</AdminButton>
+                    {direction && (
+                      <AdminButton size="sm" variant="danger" onClick={() => demanderSuppression(e)} aria-label={`Supprimer l'espace de ${e.prenom}`}>Supprimer l'espace</AdminButton>
+                    )}
                   </span>
                 </li>
               ))}
@@ -120,6 +147,11 @@ export default function DepotEnfantsPage() {
               <textarea id="enfants-ajout" rows={3} value={liste} onChange={(ev) => setListe(ev.target.value)} />
               <div><AdminButton type="submit" size="sm" loading={occupe} disabled={!liste.trim()}>Ajouter</AdminButton></div>
             </form>
+            {direction && apercu && (apercu.nb_fiches > 0 || apercu.nb_fichiers > 0) && (
+              <div style={{ marginTop: ADMIN_SPACING.lg }}>
+                <AdminButton size="sm" variant="danger" onClick={() => demanderSuppression('tous')}>Supprimer tous les espaces</AdminButton>
+              </div>
+            )}
           </Section>
         </>
       )}
@@ -150,6 +182,42 @@ export default function DepotEnfantsPage() {
             </button>
           ))}
         </div>
+      </AdminModal>
+
+      <AdminModal
+        isOpen={Boolean(aSupprimer)}
+        title={aSupprimer === 'tous' ? 'Supprimer tous les espaces enfants ?' : `Supprimer l'espace de ${aSupprimer?.prenom || ''} ?`}
+        onClose={() => setASupprimer(null)}
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={() => setASupprimer(null)}>Annuler</AdminButton>
+            <AdminButton variant="danger" loading={occupe} disabled={!cible || espaces.loading || (aSupprimer === 'tous' && !compris)} onClick={supprimerDefinitivement}>
+              Supprimer définitivement
+            </AdminButton>
+          </>
+        }
+      >
+        {!cible || espaces.loading ? (
+          <p role="status">Calcul de ce qui sera supprimé…</p>
+        ) : aSupprimer === 'tous' ? (
+          <>
+            <p style={{ marginTop: 0 }}>
+              {cible.nb_fiches} fiche(s) et {cible.nb_fichiers} fichier(s) déposés par les enfants (dont {cible.nb_a_ranger} à ranger, {cible.nb_non_verifies} non vérifiés) seront supprimés définitivement.
+              {' '}Les {cible.nb_equipe} fichier(s) ajoutés par l'équipe restent.
+            </p>
+            <AlerteLiens apercu={cible} />
+            {cible.depot_ouvert && <Banner tone="info">Le dépôt est ouvert : il sera fermé.</Banner>}
+            <label style={{ display: 'flex', gap: ADMIN_SPACING.sm, marginTop: ADMIN_SPACING.md, fontWeight: 600 }}>
+              <input type="checkbox" checked={compris} onChange={(ev) => setCompris(ev.target.checked)} /> Je comprends que c'est irréversible
+            </label>
+          </>
+        ) : (
+          <>
+            <p style={{ marginTop: 0 }}>Sa fiche, ses images secrètes et ses {cible.nb_fichiers} fichier(s) seront supprimés définitivement.</p>
+            <AlerteLiens apercu={cible} />
+            {cible.nb_a_ranger > 0 && <Banner tone="info">{cible.nb_a_ranger} fichier(s) à ranger à ce prénom ne sont pas inclus. Attribuez-les d'abord.</Banner>}
+          </>
+        )}
       </AdminModal>
 
       <AdminModal

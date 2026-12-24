@@ -116,6 +116,7 @@ class DepotService
                 'taille' => (int) filesize($fichier->getRealPath()),
                 'libelle' => Str::limit($libelle, 60, ''),
                 'enfant_id' => $enfant?->id,
+                'par_enfant' => true,
             ]);
         });
     }

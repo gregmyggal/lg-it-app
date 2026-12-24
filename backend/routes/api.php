@@ -18,6 +18,7 @@ use App\Http\Controllers\CoursController;
 use App\Http\Controllers\CasierPublicController;
 use App\Http\Controllers\DepotEnfantsController;
 use App\Http\Controllers\DepotFichierController;
+use App\Http\Controllers\EspacesEnfantsController;
 use App\Http\Controllers\DepotPartageController;
 use App\Http\Controllers\DepotPublicController;
 use App\Http\Controllers\DocumentsPaieController;
@@ -192,6 +193,13 @@ Route::middleware(['auth:sanctum', EnsureCompteActif::class])->group(function ()
     Route::delete('/classes/{classe}/depot/ouverture', [DepotEnfantsController::class, 'fermer']);
     Route::post('/classes/{classe}/depot/fichiers/verifier', [DepotEnfantsController::class, 'verifier']);
     Route::patch('/classes/{classe}/depot/fichiers/{fichier}', [DepotEnfantsController::class, 'attribuer']);
+
+    // DEP-03 : suppression des espaces enfants (direction).
+    Route::get('/classes/{classe}/depot/espaces', [EspacesEnfantsController::class, 'apercu']);
+    Route::delete('/classes/{classe}/depot/espaces', [EspacesEnfantsController::class, 'supprimerTout']);
+    Route::delete('/classes/{classe}/depot/espaces/{enfant}', [EspacesEnfantsController::class, 'supprimer']);
+    Route::get('/annees-scolaires/{annee}/espaces', [EspacesEnfantsController::class, 'apercuAnnee']);
+    Route::delete('/annees-scolaires/{annee}/espaces', [EspacesEnfantsController::class, 'supprimerAnnee']);
 
     Route::get('/classes/{classe}/depot/partages', [DepotPartageController::class, 'index']);
     Route::post('/classes/{classe}/depot/partages', [DepotPartageController::class, 'store']);

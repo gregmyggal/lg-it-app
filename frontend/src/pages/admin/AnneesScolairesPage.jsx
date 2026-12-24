@@ -4,6 +4,8 @@ import { AdminPageHeader, AdminPageContent } from '../../components/AdminPageLay
 import AdminButton from '../../components/AdminButton';
 import AdminModal from '../../components/AdminModal';
 import Banner from '../../components/ui/Banner';
+import AlerteLiens from '../../components/depot/AlerteLiens';
+import { apercuEspacesAnnee, supprimerEspacesAnnee } from '../../hooks/useCasier';
 import LinkButton from '../../components/ui/LinkButton';
 import StatutBadge from '../../components/ui/StatutBadge';
 import PeriodeBadge from '../../components/classes/PeriodeBadge';
@@ -42,6 +44,8 @@ export default function AnneesScolairesPage() {
   const [modale, setModale] = useState(null); // { type: 'archiver'|'supprimer', annee }
   const [refus, setRefus] = useState(null); // message de refus de suppression (409)
   const [envoi, setEnvoi] = useState(false);
+  const [espaces, setEspaces] = useState(null); // aperçu des espaces enfants des classes terminées de l'année à archiver
+  const [avecEspaces, setAvecEspaces] = useState(false);
   const [succes, setSucces] = useState(null); // { message, anneeId } : bandeau « Annuler l'archivage »
   const [importEnCours, setImport] = useState(null); // id de l'année en cours d'import
 
@@ -71,11 +75,26 @@ export default function AnneesScolairesPage() {
     }
   }
 
+  function ouvrirArchivage(annee) {
+    setEspaces(null);
+    setAvecEspaces(false);
+    setModale({ type: 'archiver', annee });
+    apercuEspacesAnnee(annee.id).then((d) => setEspaces({ ...d, anneeId: annee.id })).catch(() => setEspaces(null));
+  }
+
   async function archiver(annee) {
     setEnvoi(true);
     try {
       await archiverAnnee(annee.id);
       setModale(null);
+      if (avecEspaces) {
+        try {
+          await supprimerEspacesAnnee(annee.id);
+          toast.success('Espaces enfants des classes terminées supprimés.');
+        } catch {
+          toast.error("Année archivée, mais les espaces n'ont pas été supprimés. Réessayez depuis chaque classe.");
+        }
+      }
       setSucces({
         anneeId: annee.id,
         message: `Année ${annee.libelle} archivée. Ses ${pluriel(annee.classes_count ?? 0, 'classe')}, séances et heures encodées sont inchangées.`,
@@ -267,7 +286,7 @@ export default function AnneesScolairesPage() {
                         </LinkButton>
                       )}
                       {a.statut === 'active' && a.can?.archiver && (
-                        <AdminButton size="sm" variant="secondary" onClick={() => setModale({ type: 'archiver', annee: a })}>
+                        <AdminButton size="sm" variant="secondary" onClick={() => ouvrirArchivage(a)}>
                           Archiver<span className="sr-only"> {a.libelle}</span>
                         </AdminButton>
                       )}
@@ -379,8 +398,8 @@ export default function AnneesScolairesPage() {
               <AdminButton variant="secondary" onClick={() => setModale(null)}>
                 Annuler
               </AdminButton>
-              <AdminButton onClick={() => archiver(modale.annee)} loading={envoi}>
-                Archiver {modale.annee.libelle}
+              <AdminButton variant={avecEspaces ? 'danger' : 'primary'} onClick={() => archiver(modale.annee)} loading={envoi}>
+                {avecEspaces ? 'Archiver et supprimer les espaces' : `Archiver ${modale.annee.libelle}`}
               </AdminButton>
             </>
           }
@@ -401,10 +420,22 @@ export default function AnneesScolairesPage() {
             <li>Classes, séances et calendrier de l'année.</li>
             <li>Les professeurs continuent d'encoder leurs heures (timesheets indépendantes).</li>
           </ul>
+          {espaces?.anneeId === modale.annee.id && (espaces.nb_classes > 0 || espaces.nb_classes_en_cours > 0) && (
+            <div style={{ marginTop: ADMIN_SPACING.lg, display: 'grid', gap: ADMIN_SPACING.sm }}>
+              {espaces.nb_classes > 0 && (
+                <label style={{ display: 'flex', gap: ADMIN_SPACING.sm, fontWeight: 600 }}>
+                  <input type="checkbox" checked={avecEspaces} onChange={(e) => setAvecEspaces(e.target.checked)} />
+                  Supprimer aussi les espaces enfants des cours et stages terminés ({espaces.nb_fiches} fiche(s), {espaces.nb_fichiers} fichier(s), {espaces.nb_classes} classe(s)). Irréversible.
+                </label>
+              )}
+              {espaces.nb_classes_en_cours > 0 && <Banner tone="info">{espaces.nb_classes_en_cours} classe(s) ont encore des séances à venir : leurs espaces sont conservés.</Banner>}
+              {avecEspaces && <AlerteLiens apercu={espaces} />}
+            </div>
+          )}
         </AdminModal>
       )}
 
-      {modale?.type === 'supprimer' && <ModaleSuppression modale={modale} refus={refus} envoi={envoi} onClose={() => setModale(null)} onSupprimer={supprimer} onArchiver={(a) => { setModale({ type: 'archiver', annee: a }); }} />}
+      {modale?.type === 'supprimer' && <ModaleSuppression modale={modale} refus={refus} envoi={envoi} onClose={() => setModale(null)} onSupprimer={supprimer} onArchiver={ouvrirArchivage} />}
     </>
   );
 }
