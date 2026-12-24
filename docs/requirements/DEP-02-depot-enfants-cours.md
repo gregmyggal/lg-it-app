@@ -1,6 +1,6 @@
 # DEP-02 : Dépôt des réalisations pour les cours, et par les enfants eux-mêmes (Canvas)
 
-**Statut :** maquettes validées le 2026-12-24 (option « code, prénom, images » ; professeur et direction envoient aux parents) · **T1 livrée** (non commitée), T2 et T3 à faire · **Date :** 2026-12-24 · **Étend :** DEP-01 · **UX :** sub-agent UX Expert · **Maquettes :** `docs/mockups/DEP-02/`
+**Statut :** maquettes validées le 2026-12-24 (option « code, prénom, images » ; professeur et direction envoient aux parents) · **T1, T2 et T3 commitées** · **Date :** 2026-12-24 · **Étend :** DEP-01 · **UX :** sub-agent UX Expert · **Maquettes :** `docs/mockups/DEP-02/`
 
 ## 1. Problème
 Les enfants créent aussi des fichiers pendant les cours. Aujourd'hui le dépôt est réservé aux stages et fait par un adulte.
@@ -64,3 +64,14 @@ T1 cours côté professeur + nouvelle rétention · T2 liste, code, dépôt enfa
 - Purge d'un cours : 60 jours après la dernière séance de la période ; jamais tant qu'un lien est actif, ni moins de 60 jours après le dépôt.
 - E-mail parent : « Suite au cours « … » » (stages inchangés).
 - Reste : alerte direction 14 jours avant purge, quota par classe (aujourd'hui 200 Mo par séance), information des parents (Q2) et `docs/AUDIT_RGPD.md` avant production.
+
+## 11. Livraison T2 (2026-12-24)
+- Page enfant `/casier` ; page adulte `/depot-enfants/:classeId` (liens depuis « Aujourd'hui » pendant la séance et depuis la section « Fichiers ») ; vérification et rattachement dans « Fichiers ».
+- Ajout demandé : professeur et direction réinitialisent les 2 images d'un enfant, soit en les choisissant avec lui, soit en le laissant choisir à la prochaine visite.
+- Textes : `DEP-02-textes.md` ; sécurité : `docs/adr/0004-depot-par-les-enfants.md`.
+- Écarts avec la maquette : code saisi dans un seul champ ; le casier ne montre que la séance en cours (semaines précédentes et « Reprendre » : T3).
+- Avant production : `php artisan migrate`, information des parents, `docs/AUDIT_RGPD.md` relu par l'école, sessions Windows/dossier Téléchargements des PC partagés.
+
+## 12. Livraison T3 (2026-12-24)
+- Le casier liste tous les travaux de l'enfant dans la classe, par séance (« Aujourd'hui », « La semaine dernière », puis la date). « Reprendre » télécharge un travail d'une séance passée.
+- Toujours uniquement pendant une activité ; un travail d'une séance passée ne se retire plus ; « hors liste » n'a aucun historique.

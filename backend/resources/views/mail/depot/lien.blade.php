@@ -9,6 +9,7 @@
 Lien valable jusqu'au <strong>{{ $expiration }}</strong>. Pensez à enregistrer les fichiers avant cette date.
 </div>
 <p style="font-size:14px;color:#4b5a6b;margin:0 0 12px;">Ce lien est personnel : toute personne qui le possède peut télécharger ces fichiers. Ne le partagez pas.</p>
+<p style="font-size:14px;color:#4b5a6b;margin:0 0 12px;">Ces fichiers ont été créés pendant les activités, puis vérifiés par un adulte de l'école. Ils sont supprimés automatiquement après la fin de l'activité. Une question ou une demande de suppression ? Contactez l'école.</p>
 @include('mail.acces._lien-secours')
 @endsection
 @section('pied', 'Email automatique envoyé à la demande de l\'école.')

@@ -43,6 +43,8 @@ import StagesAdminPage from './pages/admin/StagesAdminPage';
 import TypesFormationAdminPage from './pages/admin/TypesFormationAdminPage';
 import SharePage from './pages/SharePage';
 import VerificationSignaturePage from './pages/VerificationSignaturePage';
+import CasierPage from './pages/CasierPage';
+import DepotEnfantsPage from './pages/DepotEnfantsPage';
 import DepotParentPage from './pages/DepotParentPage';
 import StaffAdminPage from './pages/admin/StaffAdminPage';
 import TimesheetParametresPage from './pages/admin/TimesheetParametresPage';
@@ -70,6 +72,7 @@ export default function App() {
           <Route path="/share/:code" element={<SharePage />} />
           <Route path="/verif/:id" element={<VerificationSignaturePage />} />
           <Route path="/depot/:token" element={<DepotParentPage />} />
+          <Route path="/casier" element={<CasierPage />} />
           <Route
             path="/mot-de-passe"
             element={
@@ -86,6 +89,14 @@ export default function App() {
               element={
                 <ProtectedRoute roles={STAFF}>
                   <SeancePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="depot-enfants/:id"
+              element={
+                <ProtectedRoute roles={PORTAL}>
+                  <DepotEnfantsPage />
                 </ProtectedRoute>
               }
             />

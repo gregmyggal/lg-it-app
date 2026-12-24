@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Classe;
+use App\Models\ClasseEnfant;
 use App\Models\CourseSession;
 use App\Models\DepotEspace;
 use App\Models\DepotFichier;
@@ -12,6 +13,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use ZipArchive;
 
 /** DEP-01 : dépôt de réalisations d'enfants sur un stage (disque privé, liste blanche, quota par espace). */
 class DepotService
@@ -63,12 +66,99 @@ class DepotService
                     'taille' => $taille,
                     'libelle' => $libelle,
                     'depose_par' => $auteur->id,
+                    'valide_le' => now(),
                 ]);
                 $utilise += $taille;
             }
 
             return ['deposes' => $deposes, 'refuses' => $refuses];
         });
+    }
+
+    /** DEP-02 : un fichier déposé par un enfant, à vérifier par un adulte. Types restreints, contenu contrôlé, métadonnées retirées. */
+    public function deposerPourEnfant(CourseSession $session, UploadedFile $fichier, string $libelle, ?ClasseEnfant $enfant, int $maxParSeance): DepotFichier
+    {
+        return DB::transaction(function () use ($session, $fichier, $libelle, $enfant, $maxParSeance) {
+            Classe::whereKey($session->classe_id)->lockForUpdate()->first();
+            $espace = DepotEspace::firstOrCreate(['classe_id' => $session->classe_id, 'course_session_id' => $session->id]);
+
+            $siens = $espace->fichiers()->whereNull('depose_par')
+                ->when($enfant, fn ($q) => $q->where('enfant_id', $enfant->id), fn ($q) => $q->whereNull('enfant_id')->where('libelle', $libelle));
+            if ($siens->count() >= $maxParSeance) {
+                $this->refuser('Tu as déjà ajouté '.$maxParSeance.' fichiers. Demande à ton professeur.');
+            }
+
+            $extension = strtolower($fichier->getClientOriginalExtension());
+            if (! in_array($extension, config('depot.types_enfant'), true)
+                || $this->controler($fichier, (int) $espace->fichiers()->sum('taille')) !== null
+                || ($extension === 'sb3' && ! $this->estUnProjetScratch($fichier))
+                || ! $this->retirerMetadonnees($fichier, $extension)) {
+                $this->refuser('Ce fichier ne passe pas. Choisis ton projet ou une image de ton jeu.');
+            }
+
+            // Même nom : nouvelle version numérotée, jamais d'écrasement.
+            $nom = $this->nomAffiche($fichier);
+            $base = pathinfo($nom, PATHINFO_FILENAME);
+            for ($n = 2; (clone $siens)->where('nom_original', $nom)->exists(); $n++) {
+                $nom = "$base ($n).$extension";
+            }
+
+            clearstatcache();
+            $chemin = $fichier->storeAs("depots/{$session->classe_id}", Str::uuid().'.'.$extension, ['disk' => config('depot.disque')]);
+            if ($chemin === false) {
+                $this->refuser('Ton travail n\'est pas arrivé. Essaie encore.');
+            }
+
+            return $espace->fichiers()->create([
+                'nom_original' => $nom,
+                'chemin' => $chemin,
+                'mime' => (string) $fichier->getMimeType(),
+                'taille' => (int) filesize($fichier->getRealPath()),
+                'libelle' => Str::limit($libelle, 60, ''),
+                'enfant_id' => $enfant?->id,
+            ]);
+        });
+    }
+
+    private function refuser(string $message): never
+    {
+        throw ValidationException::withMessages(['fichier' => $message]);
+    }
+
+    private function estUnProjetScratch(UploadedFile $fichier): bool
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($fichier->getRealPath()) !== true) {
+            return false;
+        }
+        $ok = $zip->locateName('project.json') !== false;
+        $zip->close();
+
+        return $ok;
+    }
+
+    /** Réencode les images fixes : position GPS, appareil, auteur… disparaissent. Faux si l'image est illisible ou démesurée. */
+    private function retirerMetadonnees(UploadedFile $fichier, string $extension): bool
+    {
+        if (! in_array($extension, ['png', 'jpg', 'jpeg', 'webp'], true)) {
+            return true;
+        }
+        $chemin = $fichier->getRealPath();
+        $taille = @getimagesize($chemin);
+        if ($taille === false || $taille[0] * $taille[1] > 16_000_000) {
+            return false;
+        }
+        $image = @imagecreatefromstring((string) file_get_contents($chemin));
+        if ($image === false) {
+            return false;
+        }
+        imagesavealpha($image, true);
+
+        return match ($extension) {
+            'png' => imagepng($image, $chemin),
+            'webp' => imagewebp($image, $chemin, 90),
+            default => imagejpeg($image, $chemin, 90),
+        };
     }
 
     public function supprimer(DepotFichier $fichier): void

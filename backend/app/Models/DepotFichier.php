@@ -11,11 +11,11 @@ class DepotFichier extends Model
 {
     protected $table = 'depot_fichiers';
 
-    protected $fillable = ['depot_espace_id', 'nom_original', 'chemin', 'mime', 'taille', 'libelle', 'depose_par'];
+    protected $fillable = ['depot_espace_id', 'nom_original', 'chemin', 'mime', 'taille', 'libelle', 'depose_par', 'enfant_id', 'valide_le'];
 
     protected function casts(): array
     {
-        return ['taille' => 'integer'];
+        return ['taille' => 'integer', 'valide_le' => 'datetime'];
     }
 
     public function espace(): BelongsTo

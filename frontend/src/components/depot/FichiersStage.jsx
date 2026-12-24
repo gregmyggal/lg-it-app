@@ -6,6 +6,8 @@ import Banner from '../ui/Banner';
 import { Section } from '../ui/Card';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../ui/DataStates';
 import { useDepot, deposerFichiers, supprimerFichier, telechargerFichier } from '../../hooks/useDepot';
+import LinkButton from '../ui/LinkButton';
+import { attribuerFichier, useDepotEnfants, verifierFichiers } from '../../hooks/useCasier';
 import { useToast } from '../../hooks/useToast';
 import { getErrorData, getErrorMessage } from '../../api/errors';
 import { formatDateCourte } from '../../utils/dates';
@@ -54,6 +56,18 @@ export default function FichiersStage({ classeId }) {
   const seances = depot.data?.meta?.seances || [];
   const estStage = depot.data?.meta?.type_classe === 'stage';
   const conservation = depot.data?.meta?.conservation_jours;
+  const aVerifier = fichiers.filter((f) => !f.valide);
+  const enfants = useDepotEnfants(classeId).data?.enfants || [];
+
+  async function agir(action, succes) {
+    try {
+      await action();
+      toast.success(succes);
+      depot.reload();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  }
 
   const visibles = useMemo(
     () =>
@@ -123,7 +137,12 @@ export default function FichiersStage({ classeId }) {
     <Section
       title="Fichiers"
       subtitle={depot.data ? `${fichiers.length} fichier${fichiers.length > 1 ? 's' : ''}` : undefined}
-      actions={<AdminButton size="sm" onClick={() => setOuvert(true)} disabled={!depot.data}>Déposer des fichiers</AdminButton>}
+      actions={
+        <span style={{ display: 'flex', gap: ADMIN_SPACING.sm, flexWrap: 'wrap' }}>
+          <LinkButton to={`/depot-enfants/${classeId}`} size="sm">Dépôt des enfants</LinkButton>
+          <AdminButton size="sm" onClick={() => setOuvert(true)} disabled={!depot.data}>Déposer des fichiers</AdminButton>
+        </span>
+      }
     >
       <div role="group" aria-label="Section" style={{ display: 'flex', gap: ADMIN_SPACING.sm, marginBottom: ADMIN_SPACING.lg }}>
         <AdminButton size="sm" variant={onglet === 'fichiers' ? 'primary' : 'secondary'} aria-pressed={onglet === 'fichiers'} onClick={() => setOnglet('fichiers')}>
@@ -138,6 +157,12 @@ export default function FichiersStage({ classeId }) {
         <p style={{ fontSize: '12px', color: ADMIN_COLORS.textSecondary, marginTop: 0 }}>
           Fichiers conservés jusqu'à {conservation} jours après la dernière séance de la période, puis supprimés.
         </p>
+      )}
+
+      {onglet === 'fichiers' && aVerifier.length > 0 && (
+        <Banner tone="warning" actions={<AdminButton size="sm" onClick={() => agir(() => verifierFichiers(classeId, aVerifier.map((f) => f.id)), 'Fichiers vérifiés.')}>Tout vérifier</AdminButton>}>
+          <strong>{aVerifier.length} fichier{aVerifier.length > 1 ? 's' : ''} à vérifier</strong> avant de pouvoir les envoyer aux parents.
+        </Banner>
       )}
 
       {onglet === 'partages' && <PartagesTab classeId={classeId} />}
@@ -185,13 +210,14 @@ export default function FichiersStage({ classeId }) {
                       type="checkbox"
                       aria-label={`Sélectionner tous les fichiers de ${libelle}`}
                       checked={liste.every((f) => selection.has(f.id))}
+                      disabled={liste.some((f) => !f.valide)}
                       onChange={(e) => basculer(liste.map((f) => f.id), e.target.checked)}
                     />
                     <span>
                       {libelle} <span style={{ color: ADMIN_COLORS.textSecondary, fontWeight: 400 }}>· {liste.length} fichier{liste.length > 1 ? 's' : ''}</span>
                     </span>
                   </label>
-                  <AdminButton size="sm" onClick={() => partager(liste)}>Partager</AdminButton>
+                  <AdminButton size="sm" onClick={() => partager(liste)} disabled={liste.some((f) => !f.valide)}>Partager</AdminButton>
                 </div>
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: ADMIN_SPACING.sm }}>
                   {liste.map((f) => (
@@ -213,16 +239,36 @@ export default function FichiersStage({ classeId }) {
                         type="checkbox"
                         aria-label={`Sélectionner ${f.nom}`}
                         checked={selection.has(f.id)}
+                        disabled={!f.valide}
                         onChange={(e) => basculer([f.id], e.target.checked)}
                       />
                       <div style={{ minWidth: 0, flex: '1 1 180px' }}>
                         <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{f.nom}</div>
                         <div style={{ fontSize: '12px', color: ADMIN_COLORS.textSecondary }}>
                           {libellePortee(f, estStage)} · {formatTaille(f.taille)} · déposé le {formatDateCourte(f.depose_le.slice(0, 10))}
-                          {f.depose_par ? ` par ${f.depose_par}` : ''}
+                          {f.depose_par ? ` par ${f.depose_par}` : ' par l\'enfant'}
+                          {!f.valide && <strong> · À vérifier</strong>}
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: ADMIN_SPACING.sm }}>
+                        {!f.valide && !f.enfant_id && enfants.length > 0 && (
+                          <select
+                            aria-label={`Attribuer ${f.nom} à un enfant`}
+                            value=""
+                            onChange={(e) => agir(() => attribuerFichier(classeId, f.id, Number(e.target.value)), 'Fichier attribué.')}
+                            style={{ minHeight: '36px' }}
+                          >
+                            <option value="" disabled>Attribuer à…</option>
+                            {enfants.map((x) => (
+                              <option key={x.id} value={x.id}>{x.avatar} {x.prenom}</option>
+                            ))}
+                          </select>
+                        )}
+                        {!f.valide && (
+                          <AdminButton size="sm" onClick={() => agir(() => verifierFichiers(classeId, [f.id]), 'Fichier vérifié.')} aria-label={`Vérifier ${f.nom}`}>
+                            Vérifier
+                          </AdminButton>
+                        )}
                         <AdminButton size="sm" variant="secondary" onClick={() => telecharger(f)} aria-label={`Télécharger ${f.nom}`}>
                           Télécharger
                         </AdminButton>

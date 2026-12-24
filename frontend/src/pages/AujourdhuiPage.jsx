@@ -143,6 +143,11 @@ function AujourdhuiProfesseur({ user }) {
                 <Link to={`/mes-classes/${data.prochaine_seance.classe_id}`} className="auj-btn auj-btn--ghost">
                   La classe
                 </Link>
+                {data.prochaine_seance.en_cours && (
+                  <Link to={`/depot-enfants/${data.prochaine_seance.classe_id}`} className="auj-btn auj-btn--cta">
+                    Dépôt des enfants
+                  </Link>
+                )}
               </div>
             </section>
           ) : (

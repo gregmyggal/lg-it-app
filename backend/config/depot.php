@@ -31,6 +31,20 @@ return [
         'rbxmx' => ['text/xml', 'application/xml', 'text/plain', 'application/octet-stream'],
     ],
 
+    // DEP-02 : extensions acceptées quand c'est un enfant qui dépose (ni zip ni txt).
+    'types_enfant' => ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'sb3', 'sb2', 'rbxl', 'rbxm', 'rbxlx', 'rbxmx'],
+
+    'avatars' => [
+        'renard' => '🦊', 'tortue' => '🐢', 'panda' => '🐼', 'lion' => '🦁', 'pieuvre' => '🐙', 'hibou' => '🦉',
+        'chat' => '🐱', 'chien' => '🐶', 'lapin' => '🐰', 'grenouille' => '🐸', 'pingouin' => '🐧', 'koala' => '🐨',
+    ],
+
+    // Les 12 images secrètes (l'enfant en choisit 2).
+    'images' => [
+        'fusee' => '🚀', 'pizza' => '🍕', 'ballon' => '⚽', 'arc_en_ciel' => '🌈', 'guitare' => '🎸', 'fraise' => '🍓',
+        'soleil' => '🌞', 'etoile' => '⭐', 'velo' => '🚲', 'robot' => '🤖', 'fleur' => '🌻', 'glace' => '🍦',
+    ],
+
     // Extension => début obligatoire du contenu (cherché dans les 512 premiers octets pour le XML, au tout début pour le binaire).
     'signatures' => [
         'rbxl' => ['debut' => '<roblox!'],

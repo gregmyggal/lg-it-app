@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ClasseEnfant;
 use App\Models\CourseSession;
 use App\Models\DepotEspace;
 use App\Models\DepotFichier;
@@ -50,6 +51,12 @@ class DepotPurgeService
 
         if (! $simulation) {
             DepotEspace::whereDoesntHave('fichiers')->delete();
+        }
+
+        // DEP-02 : la liste des enfants (prénoms, images) part 60 jours après la dernière séance de la classe.
+        if (! $simulation) {
+            ClasseEnfant::whereDoesntHave('classe.sessions', fn ($q) => $q->where('date', '>=', $limite->toDateString()))
+                ->where('created_at', '<', $limite)->delete();
         }
 
         return ['fichiers' => $fichiers, 'partages' => $partages, 'tokens' => $tokens];

@@ -15,6 +15,8 @@ use App\Http\Controllers\ClasseProfesseurController;
 use App\Http\Controllers\ClasseSessionController;
 use App\Http\Controllers\ClasseSettingController;
 use App\Http\Controllers\CoursController;
+use App\Http\Controllers\CasierPublicController;
+use App\Http\Controllers\DepotEnfantsController;
 use App\Http\Controllers\DepotFichierController;
 use App\Http\Controllers\DepotPartageController;
 use App\Http\Controllers\DepotPublicController;
@@ -77,6 +79,16 @@ Route::get('/public/depot/{token}', [DepotPublicController::class, 'show'])->mid
 Route::get('/public/depot/{token}/fichiers/{fichier}', [DepotPublicController::class, 'telecharger'])->middleware('throttle:60,1');
 
 // ADMIN-02 : « Mot de passe oublié » et définition du mot de passe via un lien (publics, tous rôles).
+// DEP-02 : casier des enfants (code d'activité + images secrètes). Débit large : une classe partage la même IP.
+Route::middleware('throttle:300,1,casier')->prefix('/public/casier')->group(function () {
+    Route::post('/code', [CasierPublicController::class, 'code']);
+    Route::post('/identifier', [CasierPublicController::class, 'identifier']);
+    Route::post('/hors-liste', [CasierPublicController::class, 'horsListe']);
+    Route::post('/fichiers', [CasierPublicController::class, 'deposer']);
+    Route::get('/fichiers/{fichier}', [CasierPublicController::class, 'telecharger']);
+    Route::delete('/fichiers/{fichier}', [CasierPublicController::class, 'retirer']);
+});
+
 Route::post('/mot-de-passe/oublie', [AccesController::class, 'oubli'])->middleware('throttle:acces-oubli');
 Route::post('/mot-de-passe/verifier', [AccesController::class, 'verifier'])->middleware('throttle:acces-lien');
 Route::post('/mot-de-passe/definir', [AccesController::class, 'definir'])->middleware('throttle:acces-lien');
@@ -172,6 +184,15 @@ Route::middleware(['auth:sanctum', EnsureCompteActif::class])->group(function ()
     Route::delete('/classes/{classe}/depot/fichiers/{fichier}', [DepotFichierController::class, 'destroy']);
     Route::get('/classes/{classe}/depot/fichiers/{fichier}/telecharger', [DepotFichierController::class, 'telecharger']);
     // DEP-01 T2 : liens parents (sélection de fichiers, 7 jours, régénérables, révocables).
+    Route::get('/classes/{classe}/depot/enfants', [DepotEnfantsController::class, 'etat']);
+    Route::post('/classes/{classe}/depot/enfants', [DepotEnfantsController::class, 'ajouter']);
+    Route::post('/classes/{classe}/depot/enfants/{enfant}/reinitialiser', [DepotEnfantsController::class, 'reinitialiser']);
+    Route::delete('/classes/{classe}/depot/enfants/{enfant}', [DepotEnfantsController::class, 'retirer']);
+    Route::post('/classes/{classe}/depot/ouverture', [DepotEnfantsController::class, 'ouvrir']);
+    Route::delete('/classes/{classe}/depot/ouverture', [DepotEnfantsController::class, 'fermer']);
+    Route::post('/classes/{classe}/depot/fichiers/verifier', [DepotEnfantsController::class, 'verifier']);
+    Route::patch('/classes/{classe}/depot/fichiers/{fichier}', [DepotEnfantsController::class, 'attribuer']);
+
     Route::get('/classes/{classe}/depot/partages', [DepotPartageController::class, 'index']);
     Route::post('/classes/{classe}/depot/partages', [DepotPartageController::class, 'store']);
     Route::post('/classes/{classe}/depot/partages/{partage}/regenerer', [DepotPartageController::class, 'regenerer']);

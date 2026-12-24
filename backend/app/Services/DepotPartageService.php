@@ -31,6 +31,14 @@ class DepotPartageService
             throw ValidationException::withMessages(['fichier_ids' => 'Certains fichiers n\'appartiennent pas à cette classe ou ont été supprimés.']);
         }
 
+        // DEP-02 : rien ne part aux parents sans vérification, et jamais les travaux de deux enfants ensemble.
+        if ($fichiers->contains(fn (DepotFichier $f) => $f->valide_le === null)) {
+            throw ValidationException::withMessages(['fichier_ids' => 'Vérifiez ces fichiers avant de les envoyer.']);
+        }
+        if ($fichiers->pluck('enfant_id')->filter()->unique()->count() > 1) {
+            throw ValidationException::withMessages(['fichier_ids' => 'Un lien ne peut pas mélanger les travaux de deux enfants.']);
+        }
+
         $libelles = $fichiers->pluck('libelle')->unique();
 
         return DB::transaction(function () use ($classe, $fichiers, $libelles, $auteur) {

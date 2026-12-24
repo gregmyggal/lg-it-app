@@ -82,6 +82,9 @@ export default function DepotParentPage() {
               </li>
             ))}
           </ul>
+          <p style={{ margin: '16px 0 0', fontSize: 13, color: 'var(--c-text-2)' }}>
+            Ces fichiers ont été créés pendant les activités, puis vérifiés par un adulte de l'école. Ils sont supprimés automatiquement après la fin de l'activité. Une question ou une demande de suppression ? Contactez l'école.
+          </p>
         </>
       )}
     </div>
