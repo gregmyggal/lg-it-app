@@ -18,9 +18,10 @@ class DepotFichierResource extends JsonResource
             'libelle' => $this->libelle,
             'taille' => $this->taille,
             'mime' => $this->mime,
-            // Espace du fichier : « stage » (stage entier) ou « seance ».
+            // Espace du fichier : « stage » (stage ou cours entier) ou « seance ».
             'portee' => $this->espace?->course_session_id ? 'seance' : 'stage',
             'course_session_id' => $this->espace?->course_session_id,
+            'periode_numero' => $session?->classePeriode?->periode?->numero,
             'seance_numero' => $session?->seance_numero,
             'depose_par' => $this->deposePar?->name,
             'depose_le' => $this->created_at?->toIso8601String(),

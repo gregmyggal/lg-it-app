@@ -83,7 +83,6 @@ class DepotPartageController extends Controller
 
     private function autoriser(Classe $classe, ?DepotPartage $partage = null): void
     {
-        abort_unless($classe->isStage(), 404);
         Gate::authorize('deposer', $classe);
         abort_if($partage !== null && $partage->classe_id !== $classe->id, 404);
     }

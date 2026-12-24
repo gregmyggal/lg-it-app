@@ -1,0 +1,28 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>:root{--p:#2563eb;--pl:#dbeafe;--okbg:#d1fae5;--okfg:#065f46;--wabg:#fef3c7;--wafg:#92400e;--erbg:#fee2e2;--erfg:#991b1b;--tx:#111827;--tx2:#4b5563;--bd:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;color:var(--tx);background:#e5e7eb;padding:16px}
+h1{font-size:19px;margin:0 0 4px}body>p{margin:0 0 16px;color:var(--tx2);max-width:800px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}figure{margin:0;width:375px;max-width:100%}
+figcaption{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--tx2);margin-bottom:6px}figure.wide{width:640px}
+.screen{background:#f9fafb;border:1px solid #9ca3af;border-radius:14px;overflow:hidden;min-height:440px}
+.bar{background:#fff;border-bottom:1px solid var(--bd);padding:12px 16px;font-weight:700}.bar small{display:block;font-weight:400;color:var(--tx2);font-size:12px}
+.body{padding:16px}.kid{text-align:center}.kid h2{font-size:24px;margin:6px 0 16px}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:#fff;color:var(--tx)}
+.bp{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}.big{width:100%;min-height:60px;font-size:19px;margin-top:10px}
+.code{display:flex;gap:6px;justify-content:center}.code span{width:44px;height:58px;border:2px solid var(--p);border-radius:10px;background:#fff;font:700 28px/54px ui-monospace,monospace}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles button{min-height:84px;font-size:15px}.tiles button i{display:block;font-size:32px;font-style:normal}
+.tiles .on{border:3px solid var(--p);background:var(--pl)}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:10px;text-align:left}
+.f{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}.f:first-child{border-top:0}.f div{flex:1;min-width:0}.f small{display:block;color:var(--tx2);font-size:12px}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:#f3f4f6;white-space:nowrap}
+.ok{background:var(--okbg);color:var(--okfg)}.wa{background:var(--wabg);color:var(--wafg)}.er{background:var(--erbg);color:var(--erfg)}.in{background:var(--pl);color:#1e3a8a}
+.note{border-radius:8px;padding:10px 12px;margin:10px 0;font-size:13px;text-align:left}
+.huge{font:800 72px/1.2 ui-monospace,monospace;letter-spacing:10px;text-align:center;color:var(--p)}
+</style>
+<title>DEP-02 · Parcours professeur</title></head><body>
+<h1>DEP-02 · 2. Professeur : ouvrir le dépôt depuis « Aujourd'hui »</h1>
+<p>Un bouton de plus sur la carte de la séance, puis l'écran à projeter.</p><div class="row">
+<figure><figcaption>2a · Aujourd'hui</figcaption><div class="screen"><div class="bar">Aujourd'hui</div><div class="body"><div class="card"><b>Scratch · 14:00–15:30</b><br><small>Séance 6 / 14</small><button class="bp big">📥 Ouvrir le dépôt des enfants</button></div></div></div></figure>
+<figure class="wide"><figcaption>2b · Écran à projeter</figcaption><div class="screen"><div class="body kid"><h2>Va sur …/casier et tape</h2><div class="huge">482 731</div><p role="status"><b>5 enfants sur 8</b> ont déposé · fermeture automatique à 15:30, fin de l'activité</p><button>Fermer le dépôt</button> <button>Nouveau code</button></div></div></figure>
+<figure><figcaption>2c · Liste des enfants (une fois par classe)</figcaption><div class="screen"><div class="bar">Enfants de la classe <small>Prénom ou pseudo uniquement</small></div><div class="body"><div class="card"><div class="f"><div>🦊 Léa</div><button>Réinitialiser les images</button></div><div class="f"><div>🐼 Noah</div><button>Réinitialiser les images</button></div></div><button class="bp">＋ Ajouter</button> <button>Coller une liste</button></div></div></figure>
+<figure><figcaption>2d · Chargement · vide · erreur</figcaption><div class="screen"><div class="body"><p role="status">Chargement…</p><div class="note in">Aucun enfant dans cette classe. Ajoutez la liste, ou ouvrez le dépôt : les enfants taperont leur prénom (« À ranger »).</div><div class="note er" role="alert">Impossible d'ouvrir le dépôt. <button>Réessayer</button></div></div></div></figure>
+</div></body></html>

@@ -32,7 +32,7 @@ class StoreDepotFichiersRequest extends FormRequest
             'fichiers.max' => 'Déposez 20 fichiers au maximum à la fois.',
             'fichiers.*.file' => 'Un des fichiers n\'a pas pu être lu. Réessayez.',
             'libelle.max' => 'Le libellé ne peut pas dépasser 60 caractères.',
-            'course_session_id.exists' => 'Cette séance n\'appartient pas à ce stage.',
+            'course_session_id.exists' => 'Cette séance n\'appartient pas à cette classe.',
         ];
     }
 }

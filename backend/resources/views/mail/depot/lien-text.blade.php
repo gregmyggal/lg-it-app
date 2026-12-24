@@ -2,7 +2,7 @@
 
 Bonjour,
 
-{!! $stage ? 'Suite au stage « '.$stage.' », vous' : 'Vous' !!} pouvez télécharger {{ $nbFichiers > 1 ? 'les '.$nbFichiers.' fichiers réalisés' : 'le fichier réalisé' }} par votre enfant :
+{!! $contexte ? 'Suite '.$contexte.', vous' : 'Vous' !!} pouvez télécharger {{ $nbFichiers > 1 ? 'les '.$nbFichiers.' fichiers réalisés' : 'le fichier réalisé' }} par votre enfant :
 
 {!! $lien !!}
 

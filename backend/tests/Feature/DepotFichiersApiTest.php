@@ -73,11 +73,49 @@ class DepotFichiersApiTest extends TestCase
         $this->postJson($this->url('/fichiers'), ['fichiers' => [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]])->assertStatus(403);
     }
 
-    public function test_une_classe_ordinaire_n_a_pas_de_depot(): void
+    public function test_un_cours_a_son_depot_pour_la_direction_et_son_professeur_seulement(): void
     {
         $classe = $this->classeAvecSessions($this->anneeScolaire);
+        $session = $classe->sessions()->first();
+        $fichier = ['fichiers' => [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')], 'course_session_id' => $session->id];
 
-        $this->getJson($this->url('', $classe))->assertNotFound();
+        $this->postJson($this->url('/fichiers', $classe), $fichier)->assertCreated()
+            ->assertJsonPath('data.0.periode_numero', 1)->assertJsonPath('data.0.seance_numero', $session->seance_numero);
+        $this->getJson($this->url('', $classe))->assertOk()->assertJsonPath('meta.type_classe', 'classe')->assertJsonCount(1, 'data');
+
+        $this->actingAsRole('professeur');
+        $this->getJson($this->url('', $classe))->assertForbidden();
+
+        $prof = Professeur::factory()->create();
+        app(ClasseProfesseurAssignmentService::class)->assigner($classe, $prof, ['role' => 'principal']);
+        Sanctum::actingAs($prof->user);
+        $this->postJson($this->url('/fichiers', $classe), $fichier)->assertCreated();
+        $this->getJson($this->url('', $classe))->assertOk()->assertJsonCount(2, 'data');
+
+        // Le professeur peut partager aux parents ; l'e-mail parle d'un cours, pas d'un stage.
+        $this->postJson($this->url('/partages', $classe), ['fichier_ids' => [DepotFichier::firstOrFail()->id]])->assertCreated();
+        $this->assertStringStartsWith('au cours « ', \App\Mail\DepotLienMail::contexte(\App\Models\DepotPartage::firstOrFail()));
+    }
+
+    public function test_purge_d_un_cours_60_jours_apres_la_derniere_seance_de_la_periode(): void
+    {
+        $classe = $this->classeAvecSessions($this->anneeScolaire);
+        $premiere = $classe->sessions()->orderBy('date')->first();
+        $this->postJson($this->url('/fichiers', $classe), [
+            'fichiers' => [UploadedFile::fake()->create('seance1.pdf', 10, 'application/pdf')], 'course_session_id' => $premiere->id,
+        ])->assertCreated();
+        $chemin = DepotFichier::firstOrFail()->chemin;
+        $fin = Carbon::parse($classe->sessionsActives()->where('classe_periode_id', $premiere->classe_periode_id)->max('date'));
+
+        // Plus de 60 jours après le dépôt, mais la période vient de finir : le travail de la séance 1 est conservé.
+        Carbon::setTestNow($fin->copy()->addDays(60)->setTime(12, 0));
+        $this->artisan('depots:purger')->assertSuccessful();
+        Storage::disk('local')->assertExists($chemin);
+
+        Carbon::setTestNow($fin->copy()->addDays(61)->setTime(12, 0));
+        $this->artisan('depots:purger')->assertSuccessful();
+        Storage::disk('local')->assertMissing($chemin);
+        $this->assertSame(0, DepotFichier::count());
     }
 
     public function test_direction_depose_un_lot_sur_le_stage_entier_avec_libelle(): void

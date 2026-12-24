@@ -69,7 +69,7 @@ export default function MesClasseSessionsPage() {
             ))}
           </p>
         )}
-        {classe.data?.type === 'stage' && <FichiersStage classeId={id} />}
+        {classe.data && <FichiersStage classeId={id} />}
         {sessions.data?.length > 0 && (
           <Section title="Sessions" subtitle={`${sessions.data.length} session${sessions.data.length > 1 ? 's' : ''}`}>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: ADMIN_SPACING.md }}>

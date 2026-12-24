@@ -8,13 +8,14 @@ use App\Models\Classe;
 use App\Models\CourseSession;
 use App\Models\DepotEspace;
 use App\Models\DepotFichier;
+use App\Services\DepotPurgeService;
 use App\Services\DepotService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** DEP-01 : réalisations d'enfants déposées sur un stage (stage entier ou séance). Staff et professeurs du stage. */
+/** DEP-01/02 : réalisations d'enfants d'une classe ou d'un stage (ensemble ou séance). Staff et professeurs de la classe. */
 class DepotFichierController extends Controller
 {
     public function __construct(private readonly DepotService $depot) {}
@@ -25,16 +26,23 @@ class DepotFichierController extends Controller
 
         $espaces = DepotEspace::where('classe_id', $classe->id)->pluck('id');
         $fichiers = DepotFichier::whereIn('depot_espace_id', $espaces)
-            ->with(['espace.session:id,seance_numero,date', 'deposePar:id,name'])
+            ->with(['espace.session.classePeriode.periode', 'deposePar:id,name'])
             ->orderByDesc('created_at')->orderByDesc('id')->get();
 
         return DepotFichierResource::collection($fichiers)->additional(['meta' => [
             'taille_max_octets' => config('depot.taille_max_octets'),
             'quota_espace_octets' => config('depot.quota_espace_octets'),
             'extensions' => array_keys(config('depot.types')),
-            'seances' => $classe->sessionsActives()->orderBy('date')->orderBy('heure_debut')
-                ->get(['id', 'seance_numero', 'date'])
-                ->map(fn (CourseSession $s) => ['id' => $s->id, 'seance_numero' => $s->seance_numero, 'date' => $s->date->toDateString()]),
+            'type_classe' => $classe->type,
+            'conservation_jours' => DepotPurgeService::RETENTION_JOURS,
+            'seances' => $classe->sessionsActives()->with('classePeriode.periode')->orderBy('date')->orderBy('heure_debut')->get()
+                ->map(fn (CourseSession $s) => [
+                    'id' => $s->id,
+                    'periode_numero' => $s->classePeriode?->periode?->numero,
+                    'seance_numero' => $s->seance_numero,
+                    'bis_rang' => $s->bis_rang,
+                    'date' => $s->date->toDateString(),
+                ]),
         ]])->response();
     }
 
@@ -45,7 +53,7 @@ class DepotFichierController extends Controller
         $session = $request->filled('course_session_id') ? CourseSession::find($request->integer('course_session_id')) : null;
         $resultat = $this->depot->deposer($classe, $session, $request->file('fichiers'), $request->input('libelle'), $request->user());
 
-        $deposes = collect($resultat['deposes'])->each->load(['espace.session:id,seance_numero,date', 'deposePar:id,name']);
+        $deposes = collect($resultat['deposes'])->each->load(['espace.session.classePeriode.periode', 'deposePar:id,name']);
         $corps = [
             'data' => DepotFichierResource::collection($deposes),
             'refuses' => $resultat['refuses'],
@@ -79,7 +87,6 @@ class DepotFichierController extends Controller
 
     private function autoriser(Classe $classe, ?DepotFichier $fichier = null): void
     {
-        abort_unless($classe->isStage(), 404);
         Gate::authorize('deposer', $classe);
         abort_if($fichier !== null && $fichier->espace->classe_id !== $classe->id, 404);
     }

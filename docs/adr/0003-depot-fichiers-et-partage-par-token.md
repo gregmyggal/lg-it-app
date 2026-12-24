@@ -20,3 +20,6 @@ Les stages (STG-01) produisent des réalisations d'enfants (projets, créations)
 - Les fichiers survivent aux sauvegardes OVH au-delà de la purge : à documenter dans `docs/AUDIT_RGPD.md`.
 - Un ZIP peut contenir n'importe quoi : il n'est jamais ouvert ni servi inline.
 - Limites PHP (`upload_max_filesize`, `post_max_size`) à vérifier sur l'hébergement.
+
+## Amendement 2026-12-24 (DEP-02 T1)
+Le dépôt et le partage s'appliquent aussi aux cours (plus seulement aux stages). Pour un cours, la rétention est de 60 jours après la dernière séance de la période (du cours entier pour un fichier sans séance), sans dépendre de l'expiration des liens, mais jamais tant qu'un lien est actif ni moins de 60 jours après le dépôt. La règle des stages est inchangée. Le dépôt par les enfants (route publique) fera l'objet d'un ADR distinct.

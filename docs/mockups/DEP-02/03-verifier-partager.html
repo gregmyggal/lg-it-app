@@ -1,0 +1,27 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>:root{--p:#2563eb;--pl:#dbeafe;--okbg:#d1fae5;--okfg:#065f46;--wabg:#fef3c7;--wafg:#92400e;--erbg:#fee2e2;--erfg:#991b1b;--tx:#111827;--tx2:#4b5563;--bd:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;color:var(--tx);background:#e5e7eb;padding:16px}
+h1{font-size:19px;margin:0 0 4px}body>p{margin:0 0 16px;color:var(--tx2);max-width:800px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}figure{margin:0;width:375px;max-width:100%}
+figcaption{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--tx2);margin-bottom:6px}figure.wide{width:640px}
+.screen{background:#f9fafb;border:1px solid #9ca3af;border-radius:14px;overflow:hidden;min-height:440px}
+.bar{background:#fff;border-bottom:1px solid var(--bd);padding:12px 16px;font-weight:700}.bar small{display:block;font-weight:400;color:var(--tx2);font-size:12px}
+.body{padding:16px}.kid{text-align:center}.kid h2{font-size:24px;margin:6px 0 16px}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:#fff;color:var(--tx)}
+.bp{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}.big{width:100%;min-height:60px;font-size:19px;margin-top:10px}
+.code{display:flex;gap:6px;justify-content:center}.code span{width:44px;height:58px;border:2px solid var(--p);border-radius:10px;background:#fff;font:700 28px/54px ui-monospace,monospace}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles button{min-height:84px;font-size:15px}.tiles button i{display:block;font-size:32px;font-style:normal}
+.tiles .on{border:3px solid var(--p);background:var(--pl)}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:10px;text-align:left}
+.f{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}.f:first-child{border-top:0}.f div{flex:1;min-width:0}.f small{display:block;color:var(--tx2);font-size:12px}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:#f3f4f6;white-space:nowrap}
+.ok{background:var(--okbg);color:var(--okfg)}.wa{background:var(--wabg);color:var(--wafg)}.er{background:var(--erbg);color:var(--erfg)}.in{background:var(--pl);color:#1e3a8a}
+.note{border-radius:8px;padding:10px 12px;margin:10px 0;font-size:13px;text-align:left}
+.huge{font:800 72px/1.2 ui-monospace,monospace;letter-spacing:10px;text-align:center;color:var(--p)}
+</style>
+<title>DEP-02 · Vérifier et partager</title></head><body>
+<h1>DEP-02 · 3. Fiche classe : vérifier puis partager</h1>
+<p>Section « Fichiers » existante, étendue aux cours. Seul l'adulte envoie (jamais l'enfant). Seuls les fichiers vérifiés peuvent être partagés aux parents ; le lien de 7 jours ne change pas.</p><div class="row">
+<figure><figcaption>3a · À vérifier</figcaption><div class="screen"><div class="bar">Scratch · mercredi <small>Fichiers · Partages</small></div><div class="body"><div class="note wa">3 fichiers à vérifier <button>Tout valider</button></div><div class="card"><b>🦊 Léa</b><div class="f"><div>labyrinthe.sb3<small>Séance 6 · 1,2 Mo</small></div><button>Valider</button><button aria-label="Autres actions">⋯</button></div></div><div class="card"><b>❓ À ranger · « Timéo »</b><div class="f"><div>robot.rbxl<small>Séance 6</small></div><button>Attribuer à…</button></div></div></div></div></figure>
+<figure><figcaption>3b · Partager par enfant</figcaption><div class="screen"><div class="bar">Scratch · mercredi</div><div class="body"><div class="card"><b>🦊 Léa</b> <span class="badge ok">5 vérifiés</span><div class="f"><div>labyrinthe.sb3<small>Séance 6</small></div></div><div class="f"><div>chat-qui-danse.sb3<small>Séance 5</small></div></div><button class="bp big">Partager aux parents</button></div><p>Ouvre le dialogue actuel (copier ou envoyer). Un lien ne mélange jamais deux enfants.</p></div></div></figure>
+<figure><figcaption>3c · Succès · conservation</figcaption><div class="screen"><div class="body"><div class="note ok" role="status">Fichiers validés. Vous pouvez les partager.</div><div class="note in">Fichiers conservés jusqu'à 60 jours après la dernière séance de la période (le 3 avril).</div><div class="note er" role="alert">La validation a échoué. <button>Réessayer</button></div></div></div></figure>
+</div></body></html>

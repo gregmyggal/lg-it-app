@@ -197,7 +197,7 @@ export function PartagerModal({ classeId, fichiers, onClose }) {
   );
 }
 
-/** Mock-up 03 : liens parents du stage, avec statut, copie, régénération et révocation. */
+/** Mock-up 03 : liens parents de la classe ou du stage, avec statut, copie, régénération et révocation. */
 export function PartagesTab({ classeId, recharge }) {
   const partages = usePartages(classeId);
   const toast = useToast();
@@ -323,7 +323,7 @@ export function PartagesTab({ classeId, recharge }) {
       >
         <p style={{ margin: 0 }}>
           {action?.type === 'revoquer'
-            ? 'Le lien cessera de fonctionner immédiatement : le parent verra « lien expiré ». Les fichiers restent dans le stage.'
+            ? 'Le lien cessera de fonctionner immédiatement : le parent verra « lien expiré ». Les fichiers restent disponibles dans la classe.'
             : 'Un nouveau lien valable 7 jours sera créé avec les mêmes fichiers. L\'ancien lien ne fonctionnera plus. Le nouveau lien ne sera pas envoyé automatiquement.'}
         </p>
       </AdminModal>

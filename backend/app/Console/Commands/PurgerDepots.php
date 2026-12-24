@@ -5,12 +5,12 @@ namespace App\Console\Commands;
 use App\Services\DepotPurgeService;
 use Illuminate\Console\Command;
 
-/** DEP-01 : suppression des fichiers déposés 60 jours après l'expiration de leur dernier lien. */
+/** DEP-01/02 : purge des fichiers périmés (règles par type de classe dans DepotPurgeService). */
 class PurgerDepots extends Command
 {
     protected $signature = 'depots:purger {--simulation : compte les éléments concernés sans rien supprimer}';
 
-    protected $description = 'Supprime les fichiers de dépôt de plus de 60 jours après expiration, et efface les copies chiffrées des tokens échus';
+    protected $description = 'Supprime les fichiers de dépôt périmés (stage : 60 jours après le dernier lien ; cours : 60 jours après la période) et efface les copies chiffrées des tokens échus';
 
     public function handle(DepotPurgeService $purge): int
     {

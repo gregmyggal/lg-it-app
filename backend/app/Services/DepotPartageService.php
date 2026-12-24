@@ -28,7 +28,7 @@ class DepotPartageService
         $fichiers = DepotFichier::whereIn('id', $fichierIds)
             ->whereHas('espace', fn ($q) => $q->where('classe_id', $classe->id))->get();
         if ($fichiers->count() !== count($fichierIds)) {
-            throw ValidationException::withMessages(['fichier_ids' => 'Certains fichiers n\'appartiennent pas à ce stage ou ont été supprimés.']);
+            throw ValidationException::withMessages(['fichier_ids' => 'Certains fichiers n\'appartiennent pas à cette classe ou ont été supprimés.']);
         }
 
         $libelles = $fichiers->pluck('libelle')->unique();
@@ -94,7 +94,7 @@ class DepotPartageService
                 $lien,
                 AccesMail::dateHeure($partage->expire_le, true),
                 $partage->fichiers()->count(),
-                DepotLienMail::descriptionStage($partage),
+                DepotLienMail::contexte($partage),
             ));
         } catch (\Throwable $e) {
             // Le message d'une exception SMTP peut contenir l'adresse : on ne journalise que le type.

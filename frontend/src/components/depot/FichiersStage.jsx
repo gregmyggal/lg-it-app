@@ -18,13 +18,26 @@ function formatTaille(octets) {
   return `${Math.max(1, Math.round(octets / 1024))} Ko`;
 }
 
-function libellePortee(f) {
-  return f.portee === 'seance' ? `Séance ${f.seance_numero}` : 'Stage entier';
+/** « Séance 3 », précédée de la période pour un cours à deux périodes (les numéros de séance y recommencent à 1). */
+function nomSeance(s) {
+  const periode = s.periode_numero ? `P${s.periode_numero} · ` : '';
+  return `${periode}Séance ${s.seance_numero}${s.bis_rang ? ' bis' : ''}`;
+}
+
+function libellePortee(f, estStage) {
+  if (f.portee === 'seance') return nomSeance(f);
+  return estStage ? 'Stage entier' : 'Cours entier';
+}
+
+/** Dernière séance déjà donnée (ou du jour) : c'est là qu'on dépose les travaux d'un cours par défaut. */
+function seanceCourante(seances) {
+  const aujourdhui = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Brussels' });
+  return seances.filter((s) => s.date <= aujourdhui).at(-1)?.id ?? '';
 }
 
 /**
- * DEP-01 T1 — Section « Fichiers » d'un stage (mock-up 01) : réalisations des enfants, groupées par libellé,
- * dépôt dans le stage entier ou une séance. Staff et professeurs du stage.
+ * DEP-01/02 — Section « Fichiers » d'un stage ou d'un cours : réalisations des enfants, groupées par libellé,
+ * dépôt dans l'ensemble ou une séance, envoi aux parents. Direction et professeurs de la classe.
  */
 export default function FichiersStage({ classeId }) {
   const depot = useDepot(classeId);
@@ -39,6 +52,8 @@ export default function FichiersStage({ classeId }) {
 
   const fichiers = useMemo(() => depot.data?.data || [], [depot.data]);
   const seances = depot.data?.meta?.seances || [];
+  const estStage = depot.data?.meta?.type_classe === 'stage';
+  const conservation = depot.data?.meta?.conservation_jours;
 
   const visibles = useMemo(
     () =>
@@ -100,15 +115,15 @@ export default function FichiersStage({ classeId }) {
 
   const filtres = [
     { valeur: 'tout', label: 'Tout' },
-    { valeur: 'stage', label: 'Stage' },
-    ...seances.map((s) => ({ valeur: s.id, label: `Séance ${s.seance_numero}` })),
+    { valeur: 'stage', label: estStage ? 'Stage' : 'Cours entier' },
+    ...seances.map((s) => ({ valeur: s.id, label: nomSeance(s) })),
   ];
 
   return (
     <Section
       title="Fichiers"
       subtitle={depot.data ? `${fichiers.length} fichier${fichiers.length > 1 ? 's' : ''}` : undefined}
-      actions={<AdminButton size="sm" onClick={() => setOuvert(true)}>Déposer des fichiers</AdminButton>}
+      actions={<AdminButton size="sm" onClick={() => setOuvert(true)} disabled={!depot.data}>Déposer des fichiers</AdminButton>}
     >
       <div role="group" aria-label="Section" style={{ display: 'flex', gap: ADMIN_SPACING.sm, marginBottom: ADMIN_SPACING.lg }}>
         <AdminButton size="sm" variant={onglet === 'fichiers' ? 'primary' : 'secondary'} aria-pressed={onglet === 'fichiers'} onClick={() => setOnglet('fichiers')}>
@@ -118,6 +133,12 @@ export default function FichiersStage({ classeId }) {
           Partages
         </AdminButton>
       </div>
+
+      {!estStage && conservation && (
+        <p style={{ fontSize: '12px', color: ADMIN_COLORS.textSecondary, marginTop: 0 }}>
+          Fichiers conservés jusqu'à {conservation} jours après la dernière séance de la période, puis supprimés.
+        </p>
+      )}
 
       {onglet === 'partages' && <PartagesTab classeId={classeId} />}
 
@@ -132,13 +153,27 @@ export default function FichiersStage({ classeId }) {
 
       {onglet === 'fichiers' && fichiers.length > 0 && (
         <>
-          <div role="group" aria-label="Filtrer par espace" style={{ display: 'flex', gap: ADMIN_SPACING.sm, flexWrap: 'wrap', marginBottom: ADMIN_SPACING.lg }}>
-            {filtres.map((f) => (
-              <AdminButton key={f.valeur} size="sm" variant={filtre === f.valeur ? 'primary' : 'secondary'} aria-pressed={filtre === f.valeur} onClick={() => setFiltre(f.valeur)}>
-                {f.label}
-              </AdminButton>
-            ))}
-          </div>
+          {/* Un cours compte jusqu'à 28 séances : liste déroulante plutôt qu'une rangée de boutons. */}
+          {estStage ? (
+            <div role="group" aria-label="Filtrer par espace" style={{ display: 'flex', gap: ADMIN_SPACING.sm, flexWrap: 'wrap', marginBottom: ADMIN_SPACING.lg }}>
+              {filtres.map((f) => (
+                <AdminButton key={f.valeur} size="sm" variant={filtre === f.valeur ? 'primary' : 'secondary'} aria-pressed={filtre === f.valeur} onClick={() => setFiltre(f.valeur)}>
+                  {f.label}
+                </AdminButton>
+              ))}
+            </div>
+          ) : (
+            <select
+              aria-label="Filtrer par séance"
+              value={String(filtre)}
+              onChange={(e) => setFiltre(['tout', 'stage'].includes(e.target.value) ? e.target.value : Number(e.target.value))}
+              style={{ minHeight: '44px', padding: ADMIN_SPACING.sm, marginBottom: ADMIN_SPACING.lg, maxWidth: '100%' }}
+            >
+              {filtres.map((f) => (
+                <option key={f.valeur} value={f.valeur}>{f.label}</option>
+              ))}
+            </select>
+          )}
 
           {groupes.length === 0 && <p style={{ fontSize: '13px' }}>Aucun fichier dans cet espace.</p>}
           <div style={{ display: 'grid', gap: ADMIN_SPACING.lg }}>
@@ -183,7 +218,7 @@ export default function FichiersStage({ classeId }) {
                       <div style={{ minWidth: 0, flex: '1 1 180px' }}>
                         <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{f.nom}</div>
                         <div style={{ fontSize: '12px', color: ADMIN_COLORS.textSecondary }}>
-                          {libellePortee(f)} · {formatTaille(f.taille)} · déposé le {formatDateCourte(f.depose_le.slice(0, 10))}
+                          {libellePortee(f, estStage)} · {formatTaille(f.taille)} · déposé le {formatDateCourte(f.depose_le.slice(0, 10))}
                           {f.depose_par ? ` par ${f.depose_par}` : ''}
                         </div>
                       </div>
@@ -262,7 +297,8 @@ function DeposerModal({ classeId, meta, onClose, onDone }) {
   const inputRef = useRef(null);
   const [fichiers, setFichiers] = useState([]);
   const [libelle, setLibelle] = useState('');
-  const [espace, setEspace] = useState('');
+  const estStage = meta?.type_classe === 'stage';
+  const [espace, setEspace] = useState(() => (estStage ? '' : seanceCourante(meta?.seances || [])));
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState(null);
   const [refuses, setRefuses] = useState([]);
@@ -368,9 +404,9 @@ function DeposerModal({ classeId, meta, onClose, onDone }) {
             onChange={(e) => setEspace(e.target.value)}
             style={{ width: '100%', boxSizing: 'border-box', padding: ADMIN_SPACING.sm, minHeight: '44px' }}
           >
-            <option value="">Stage entier</option>
+            <option value="">{estStage ? 'Stage entier' : 'Cours entier'}</option>
             {(meta?.seances || []).map((s) => (
-              <option key={s.id} value={s.id}>Séance {s.seance_numero} · {formatDateCourte(s.date)}</option>
+              <option key={s.id} value={s.id}>{nomSeance(s)} · {formatDateCourte(s.date)}</option>
             ))}
           </select>
         </div>
