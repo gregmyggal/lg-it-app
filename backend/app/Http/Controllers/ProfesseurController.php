@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\DestroyProfesseurRequest;
 use App\Http\Resources\ProfesseurResource;
+use App\Models\Classe;
 use App\Models\Professeur;
 use App\Models\AccesDonneeSensible;
 use App\Services\AccesCompteService;
@@ -30,7 +31,7 @@ class ProfesseurController extends Controller
             ->when($request->query('statut') === 'actif' || $request->query('statut') === 'inactif',
                 fn ($q) => $q->where('statut', $request->query('statut')))
             ->with(['user:id,name,email,role,statut,must_change_password,invitation_envoyee_le,mot_de_passe_defini_le', 'user.accesTokens'])
-            ->withCount(['assignations as classes_count' => fn ($q) => $q->actif()])
+            ->withCount(['assignations as classes_count' => fn ($q) => $q->actif()->whereHas('classe', fn ($c) => $c->where('statut', '!=', Classe::STATUT_ARCHIVEE))])
             ->orderBy('nom')
             ->get()
             ->map(fn (Professeur $p) => (new ProfesseurResource($this->avecAcces($p)))->resolve());
@@ -41,7 +42,7 @@ class ProfesseurController extends Controller
         Gate::authorize('view', $professeur);
 
         $professeur->load(['tarifs', 'user:id,name,email,role,statut,must_change_password,invitation_envoyee_le,mot_de_passe_defini_le'])
-            ->loadCount(['assignations as classes_count' => fn ($q) => $q->actif()]);
+            ->loadCount(['assignations as classes_count' => fn ($q) => $q->actif()->whereHas('classe', fn ($c) => $c->where('statut', '!=', Classe::STATUT_ARCHIVEE))]);
 
         // IBAN complet : gestionnaires de paie (staff) et titulaire (RGPD-01) ; la lecture est journalisée.
         $this->journal->enregistrer(request()->user(), $professeur, AccesDonneeSensible::LECTURE_IBAN);

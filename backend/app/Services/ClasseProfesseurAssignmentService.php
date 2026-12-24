@@ -178,6 +178,7 @@ class ClasseProfesseurAssignmentService
         }
 
         $autres = CourseSession::query()
+            ->horsArchivesAVenir()
             ->select('course_sessions.*')
             ->join('session_professors', 'session_professors.course_session_id', '=', 'course_sessions.id')
             ->where('session_professors.professeur_id', $professeurId)

@@ -48,7 +48,8 @@ export function importerCalendrierFwb(anneeId) {
   return client.post(`/annees-scolaires/${anneeId}/calendrier/import-fwb`).then((res) => res.data);
 }
 
-/** Année proposée par défaut : celle qui couvre aujourd'hui, sinon la plus récente (l'API les trie ainsi). */
+/** Année proposée par défaut : celle qui couvre aujourd'hui, sinon la plus récente (l'API les trie ainsi). Jamais une archivée, sauf s'il n'y a qu'elles. */
 export function anneeParDefaut(annees) {
-  return annees.find((a) => a.date_debut <= aujourdhuiISO() && aujourdhuiISO() <= a.date_fin) || annees[0] || null;
+  const courantes = annees.filter((a) => a.statut !== 'archivee');
+  return courantes.find((a) => a.date_debut <= aujourdhuiISO() && aujourdhuiISO() <= a.date_fin) || courantes[0] || annees[0] || null;
 }

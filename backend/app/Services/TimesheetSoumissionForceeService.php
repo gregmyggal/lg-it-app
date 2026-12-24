@@ -53,6 +53,7 @@ class TimesheetSoumissionForceeService
         $encodees = $lignes->pluck('course_session_id')->filter()->all();
 
         return CourseSession::query()
+            ->horsArchivesAVenir()
             ->whereBetween('date', [$debut, $fin])
             ->where('statut', '!=', CourseSession::STATUT_ANNULEE)
             ->where(fn ($q) => $q->where('date', '<', $maintenant->toDateString())

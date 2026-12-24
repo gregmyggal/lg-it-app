@@ -29,6 +29,7 @@ class MonAccueilService
 
         // Séances du mois où j'interviens sans être remplacé (annulées exclues).
         $duMois = CourseSession::query()
+            ->horsArchivesAVenir()
             ->whereYear('date', $annee)->whereMonth('date', $mois)
             ->where('statut', '!=', CourseSession::STATUT_ANNULEE)
             ->whereHas('sessionProfesseurs', fn ($l) => $l->where('professeur_id', $professeur->id)->where('remplace', false))
@@ -62,6 +63,7 @@ class MonAccueilService
     private function prochaineSeance(Professeur $professeur, Carbon $maintenant): ?array
     {
         $session = CourseSession::query()
+            ->horsArchivesAVenir()
             ->where('statut', '!=', CourseSession::STATUT_ANNULEE)
             ->whereHas('sessionProfesseurs', fn ($l) => $l->where('professeur_id', $professeur->id)->where('remplace', false))
             ->where(fn ($q) => $q

@@ -29,6 +29,8 @@ class CourseSessionController extends Controller
 
         if ($request->filled('classe_id')) {
             $query->where('classe_id', $request->integer('classe_id'));
+        } else {
+            $query->horsArchivesAVenir();
         }
         if ($request->filled('cours_id')) {
             $query->whereHas('classePeriode', fn ($q) => $q->where('cours_id', $request->integer('cours_id')));

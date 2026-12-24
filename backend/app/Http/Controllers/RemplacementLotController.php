@@ -24,6 +24,7 @@ class RemplacementLotController extends Controller
         $au = $v['au'] ?? now('Europe/Brussels')->addDays(6)->toDateString();
 
         $sessions = CourseSession::query()
+            ->horsArchivesAVenir()
             ->where('statut', '!=', CourseSession::STATUT_ANNULEE)
             ->whereBetween('date', [$du, $au])
             ->whereHas('sessionProfesseurs', fn ($l) => $l->where('professeur_id', $professeur->id)->where('remplace', false))

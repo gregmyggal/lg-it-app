@@ -39,6 +39,7 @@ class TimesheetMoisController extends Controller
 
         // Sessions du mois où j'interviens (ligne session_professors, même « remplacé ») ou où j'ai des heures.
         $sessions = CourseSession::query()
+            ->horsArchivesAVenir()
             ->whereYear('date', $v['annee'])->whereMonth('date', $v['mois'])
             ->where(fn ($q) => $q
                 ->whereHas('sessionProfesseurs', fn ($l) => $l->where('professeur_id', $professeur->id))

@@ -143,6 +143,18 @@ class CourseSession extends Model
         return $this->timesheets()->whereIn('statut_validation', Timesheet::STATUTS_VALIDEES)->exists();
     }
 
+    /**
+     * CLS-09 : plannings. Masque, sans les annuler, les séances à partir d'aujourd'hui des classes archivées.
+     * Les séances passées et celles qui ont des heures encodées restent visibles.
+     */
+    public function scopeHorsArchivesAVenir(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where('course_sessions.date', '<', now('Europe/Brussels')->toDateString())
+            ->orWhereHas('classe', fn (Builder $c) => $c->where('statut', '!=', Classe::STATUT_ARCHIVEE))
+            ->orWhereHas('timesheets'));
+    }
+
     public function scopeAvecHeuresVerrouillees(Builder $query): Builder
     {
         return $query->withExists(['timesheets as heures_verrouillees' => fn ($q) => $q->whereIn('statut_validation', Timesheet::STATUTS_VALIDEES)]);

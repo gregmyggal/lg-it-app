@@ -7,7 +7,7 @@ import LinkButton from '../components/ui/LinkButton';
 import StatutBadge from '../components/ui/StatutBadge';
 import { AdminCheckbox } from '../components/AdminFormField';
 import { useMesClasses } from '../hooks/useProfesseursClasses';
-import { ROLES_PROFESSEUR, STATUTS_ASSIGNATION, statutAssignation } from '../utils/statuts';
+import { ROLES_PROFESSEUR, STATUTS_ASSIGNATION, STATUTS_CLASSE, estClasseArchivee, statutAssignation } from '../utils/statuts';
 import PeriodeBadge from '../components/classes/PeriodeBadge';
 import { aujourdhuiISO, formatDateCourte, formatHoraire, libelleClasse } from '../utils/dates';
 import { coursDeSession, libelleSession } from '../utils/classes';
@@ -71,7 +71,7 @@ export default function MesClassesPage() {
               actions={
                 <AdminCheckbox
                   id="mes-terminees"
-                  label="Voir aussi les classes terminées"
+                  label="Voir aussi les classes terminées et archivées"
                   checked={inclureTerminees}
                   onChange={(e) => setInclureTerminees(e.target.checked)}
                 />
@@ -90,6 +90,7 @@ export default function MesClassesPage() {
                         <div style={{ display: 'flex', gap: ADMIN_SPACING.sm, flexWrap: 'wrap', alignItems: 'center' }}>
                           <strong style={{ fontSize: '16px' }}>{libelleClasse(a.classe)}</strong>
                           <StatutBadge table={ROLES_PROFESSEUR} valeur={a.role} />
+                          {estClasseArchivee(a.classe.statut) && <StatutBadge table={STATUTS_CLASSE} valeur={a.classe.statut} />}
                           {!a.actif && <StatutBadge table={STATUTS_ASSIGNATION} valeur={statutAssignation(false)} />}
                         </div>
                         <div style={{ color: ADMIN_COLORS.textSecondary, fontSize: '13px', margin: `${ADMIN_SPACING.xs} 0` }}>

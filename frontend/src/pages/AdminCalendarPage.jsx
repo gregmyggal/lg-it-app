@@ -13,7 +13,7 @@ import { useCours } from '../hooks/useCours';
 import { useCalendrierScolaire } from '../hooks/useCalendrierScolaire';
 import { useCalendarSessions } from '../hooks/useCalendarSessions';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { libelleAnneeListe } from '../utils/statuts';
+import { STATUT_CLASSES_TOUTES, estClasseArchivee, optionsAnnees } from '../utils/statuts';
 import {
   MOIS_LONGS,
   addDays,
@@ -58,7 +58,7 @@ export default function AdminCalendarPage() {
 
   const annees = useAnneesScolaires();
   const cours = useCours();
-  const classes = useClasses({ annee_scolaire_id: filtres.annee_scolaire_id });
+  const classes = useClasses({ annee_scolaire_id: filtres.annee_scolaire_id, statut: STATUT_CLASSES_TOUTES });
   const listeAnnees = useMemo(() => annees.data || [], [annees.data]);
   // Année dont on affiche les vacances/fériés : celle filtrée, sinon celle qui couvre la date affichée.
   const anneeCalendrier = filtres.annee_scolaire_id
@@ -150,7 +150,7 @@ export default function AdminCalendarPage() {
             value={filtres.annee_scolaire_id}
             onChange={(v) => maj('annee_scolaire_id', v)}
             placeholder="Toutes les années"
-            options={listeAnnees.map((a) => ({ value: String(a.id), label: libelleAnneeListe(a) }))}
+            options={optionsAnnees(listeAnnees)}
           />
           <FilterField
             id="cal-classe"
@@ -158,7 +158,10 @@ export default function AdminCalendarPage() {
             value={filtres.classe_id}
             onChange={(v) => maj('classe_id', v)}
             placeholder="Toutes les classes"
-            options={(classes.data || []).map((c) => ({ value: String(c.id), label: libelleClasse(c) }))}
+            // CLS-09 : les classes archivées ne sont pas proposées, sauf celle déjà désignée dans l'adresse.
+            options={(classes.data || [])
+              .filter((c) => !estClasseArchivee(c.statut) || String(c.id) === filtres.classe_id)
+              .map((c) => ({ value: String(c.id), label: libelleClasse(c) }))}
           />
           <FilterField
             id="cal-cours"

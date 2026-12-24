@@ -183,7 +183,10 @@ class CalendarController extends Controller
             ->visiblePour(auth()->user())
             ->with(['classe', 'classePeriode.cours', 'classePeriode.periode', 'sessionProfesseurs.professeur'])
             ->whereBetween('date', [$debut->toDateString(), $fin->toDateString()])
-            ->when(! empty($filtres['classe_id']), fn (Builder $q) => $q->where('classe_id', $filtres['classe_id']))
+            // CLS-09 : une classe demandée explicitement montre toutes ses séances, même archivée.
+            ->when(! empty($filtres['classe_id']),
+                fn (Builder $q) => $q->where('classe_id', $filtres['classe_id']),
+                fn (Builder $q) => $q->horsArchivesAVenir())
             ->when(! empty($filtres['cours_id']), fn (Builder $q) => $q->whereHas('classePeriode', fn ($c) => $c->where('cours_id', $filtres['cours_id'])))
             ->when(! empty($filtres['annee_scolaire_id']), fn (Builder $q) => $q->whereHas('classe', fn ($c) => $c->where('annee_scolaire_id', $filtres['annee_scolaire_id'])));
 

@@ -28,6 +28,7 @@ class CoursLienController extends Controller
 
         // Séance courante = prochaine séance non annulée des périodes de ce cours (une classe peut porter un autre cours en P1/P2).
         $prochaines = CourseSession::query()
+            ->horsArchivesAVenir()
             ->whereIn('classe_id', $classes->pluck('id'))
             ->whereHas('classePeriode', fn ($q) => $q->where('cours_id', $cours->id))
             ->where('date', '>=', now('Europe/Brussels')->toDateString())

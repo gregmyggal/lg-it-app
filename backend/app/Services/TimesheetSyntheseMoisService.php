@@ -180,6 +180,7 @@ class TimesheetSyntheseMoisService
         $compteur = collect();
 
         CourseSession::query()
+            ->horsArchivesAVenir()
             ->where('statut', '!=', CourseSession::STATUT_ANNULEE)
             ->whereBetween('date', [$debut->toDateString(), $fin->toDateString()])
             ->where(fn ($q) => $q->where('date', '<', $maintenant->toDateString())

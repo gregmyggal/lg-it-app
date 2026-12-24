@@ -30,7 +30,7 @@ class ClasseController extends Controller
             ->with(Classe::relationsResource())
             ->withCount('sessionsActives');
 
-        foreach (['annee_scolaire_id', 'type', 'jour_semaine', 'statut'] as $champ) {
+        foreach (['annee_scolaire_id', 'type', 'jour_semaine'] as $champ) {
             if ($request->filled($champ)) {
                 $query->where($champ, $request->input($champ));
             }
@@ -45,10 +45,20 @@ class ClasseController extends Controller
             }
         }
 
+        // CLS-09 : les archivées sont masquées par défaut, leur nombre est annoncé à l'écran.
+        $statut = $request->input('statut');
+        $masquees = 0;
+        if ($statut === null) {
+            $masquees = (clone $query)->where('statut', Classe::STATUT_ARCHIVEE)->count();
+            $query->where('statut', '!=', Classe::STATUT_ARCHIVEE);
+        } elseif ($statut !== 'toutes') {
+            $query->where('statut', $statut);
+        }
+
         return ClasseResource::collection(
             $query->orderBy('annee_scolaire_id')->orderBy('jour_semaine')->orderBy('heure_debut')->orderBy('id')
                 ->paginate((int) $request->input('per_page', 25))
-        );
+        )->additional(['meta' => ['archivees_masquees' => $masquees]]);
     }
 
     public function store(StoreClasseRequest $request): JsonResponse

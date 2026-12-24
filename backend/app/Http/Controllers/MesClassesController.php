@@ -31,7 +31,8 @@ class MesClassesController extends Controller
         $professeur = $request->user()->professeur;
 
         $assignations = $professeur->assignations()
-            ->when(! $request->boolean('inclure_terminees'), fn ($q) => $q->actif())
+            ->when(! $request->boolean('inclure_terminees'), fn ($q) => $q->actif()
+                ->whereHas('classe', fn ($c) => $c->where('statut', '!=', Classe::STATUT_ARCHIVEE)))
             ->with(['classe.anneeScolaire.periodes', 'classe.periodes' => Classe::chargerPeriodes(), 'classe.prochaineSession.classePeriode.periode', 'classe.assignationsActives.professeur'])
             ->orderByDesc('id')
             ->get();
@@ -40,6 +41,7 @@ class MesClassesController extends Controller
 
         // Sessions à venir où le professeur intervient comme remplaçant ou professeur ajouté ponctuellement (sans assignation à la classe).
         $remplacements = CourseSession::query()
+            ->horsArchivesAVenir()
             ->whereHas('sessionProfesseurs', fn ($q) => $q->where('professeur_id', $professeur->id)
                 ->whereIn('origine', [SessionProfesseur::ORIGINE_REMPLACEMENT, SessionProfesseur::ORIGINE_AJOUT])->where('remplace', false))
             ->where('date', '>=', now('Europe/Brussels')->toDateString())

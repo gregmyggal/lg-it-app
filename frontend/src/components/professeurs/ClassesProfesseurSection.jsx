@@ -10,7 +10,7 @@ import TerminerAssignationModal from './TerminerAssignationModal';
 import { useAssignationsProfesseur } from '../../hooks/useProfesseursClasses';
 import { useClasses } from '../../hooks/useClasses';
 import { useToast } from '../../hooks/useToast';
-import { ROLES_PROFESSEUR, STATUTS_ASSIGNATION, statutAssignation } from '../../utils/statuts';
+import { ROLES_PROFESSEUR, STATUTS_ASSIGNATION, STATUTS_CLASSE, estClasseArchivee, statutAssignation } from '../../utils/statuts';
 import { formatDate, libelleClasse } from '../../utils/dates';
 import PeriodeBadge from '../classes/PeriodeBadge';
 import { resumePeriodes } from '../../utils/classes';
@@ -28,12 +28,19 @@ export default function ClassesProfesseurSection({ professeur }) {
   const classes = useClasses({ statut: 'active' });
   const [ajout, setAjout] = useState(false);
   const [fin, setFin] = useState(null);
+  const [historique, setHistorique] = useState(false);
   const nom = `${professeur.prenom} ${professeur.nom}`.trim();
 
   const dejaActives = new Set((assignations.data || []).filter((a) => a.actif).map((a) => a.classe_id));
   const options = (classes.data || [])
     .filter((c) => !dejaActives.has(c.id))
     .map((c) => ({ value: String(c.id), label: `${libelleClasse(c)} (${c.annee_scolaire?.libelle}${resumePeriodes(c) ? `, ${resumePeriodes(c)}` : ''})` }));
+
+  // CLS-09 : classes en cours par défaut ; assignations terminées et classes archivées sur demande.
+  const toutes = assignations.data || [];
+  const enCours = toutes.filter((a) => a.actif && !estClasseArchivee(a.classe?.statut));
+  const nbHistorique = toutes.length - enCours.length;
+  const affichees = historique ? toutes : enCours;
 
   function termine(message) {
     toast.success(message);
@@ -58,7 +65,12 @@ export default function ClassesProfesseurSection({ professeur }) {
           Ajoutez une classe : {nom} la retrouvera dans « Mes classes » avec toutes ses sessions à venir.
         </EmptyBlock>
       )}
-      {assignations.data?.length > 0 && (
+      {nbHistorique > 0 && enCours.length === 0 && !historique && (
+        <EmptyBlock icon="🏫" title="Aucune classe en cours">
+          Les classes terminées ou archivées de {nom} restent dans l'historique.
+        </EmptyBlock>
+      )}
+      {affichees.length > 0 && (
         <Table caption={`Classes de ${nom}`} minWidth="760px" cards>
           <thead>
             <tr>
@@ -72,7 +84,7 @@ export default function ClassesProfesseurSection({ professeur }) {
             </tr>
           </thead>
           <tbody>
-            {assignations.data.map((a) => (
+            {affichees.map((a) => (
               <Tr key={a.id}>
                 <Td label="Classe">
                   <strong>{libelleClasse(a.classe)}</strong>
@@ -101,6 +113,7 @@ export default function ClassesProfesseurSection({ professeur }) {
                 </Td>
                 <Td label="Statut">
                   <StatutBadge table={STATUTS_ASSIGNATION} valeur={statutAssignation(a.actif)} />
+                  {estClasseArchivee(a.classe?.statut) && <StatutBadge table={STATUTS_CLASSE} valeur={a.classe.statut} />}
                 </Td>
                 <Td label="Actions">
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -118,6 +131,14 @@ export default function ClassesProfesseurSection({ professeur }) {
             ))}
           </tbody>
         </Table>
+      )}
+
+      {nbHistorique > 0 && (
+        <div style={{ padding: '12px 16px' }}>
+          <AdminButton size="sm" variant="secondary" onClick={() => setHistorique((h) => !h)} aria-expanded={historique}>
+            {historique ? "Masquer l'historique" : `Voir l'historique (${nbHistorique})`}
+          </AdminButton>
+        </div>
       )}
 
       {ajout && (

@@ -10,10 +10,16 @@ import PeriodeBadge from '../../components/classes/PeriodeBadge';
 import { FilterBar, FilterField } from '../../components/ui/Filters';
 import { LoadingBlock, ErrorBlock, EmptyBlock } from '../../components/ui/DataStates';
 import { anneeParDefaut, useAnneesScolaires } from '../../hooks/useAnneesScolaires';
-import { useClasses } from '../../hooks/useClasses';
+import { useListeClasses } from '../../hooks/useClasses';
 import { useCours } from '../../hooks/useCours';
 import { lienNouvelleAnnee } from '../../utils/annees';
-import { STATUTS_CLASSE, libelleAnneeListe, optionsStatut } from '../../utils/statuts';
+import {
+  OPTIONS_STATUT_CLASSES,
+  PLACEHOLDER_STATUT_CLASSES,
+  STATUTS_CLASSE,
+  STATUT_CLASSES_TOUTES,
+  optionsAnnees,
+} from '../../utils/statuts';
 import { JOURS_SEMAINE, libelleCreneau, formatDate, formatDateCourte, formatHeure, titreClasse, aujourdhuiISO } from '../../utils/dates';
 import { ADMIN_COLORS } from '../../styles/AdminDesignSystem';
 
@@ -46,7 +52,10 @@ export default function ClassesAdminPage() {
     statut: params.get('statut') || '',
     type: params.get('type') || '',
   };
-  const classes = useClasses(filtres, { enabled: Boolean(anneeId) });
+  const liste = useListeClasses(filtres, { enabled: Boolean(anneeId) });
+  const classes = { ...liste, data: liste.data?.classes };
+  const masquees = liste.data?.masquees || 0;
+  const afficherArchivees = () => majFiltre('statut', STATUT_CLASSES_TOUTES);
 
   // La période sélectionnée doit appartenir à l'année choisie.
   useEffect(() => {
@@ -79,7 +88,7 @@ export default function ClassesAdminPage() {
   const aPlanifier = (classes.data || []).filter((c) => c.alerte_periode_2);
   const libelleAnnee = annee?.libelle || '';
   const optionsAnnee = [
-    ...listeAnnees.map((a) => ({ value: String(a.id), label: libelleAnneeListe(a) })),
+    ...optionsAnnees(listeAnnees),
     { value: NOUVELLE_ANNEE, label: '＋ Nouvelle année scolaire…' },
   ];
 
@@ -108,6 +117,20 @@ export default function ClassesAdminPage() {
         message={`Impossible de charger les classes de ${libelleAnnee}. Vérifiez votre connexion puis réessayez.`}
         onRetry={classes.reload}
       />
+    );
+  } else if (classes.data.length === 0 && masquees > 0) {
+    contenu = (
+      <EmptyBlock
+        icon="🗄️"
+        title={`Seules des classes archivées correspondent pour ${libelleAnnee}`}
+        actions={
+          <AdminButton variant="secondary" onClick={afficherArchivees}>
+            Afficher les archivées
+          </AdminButton>
+        }
+      >
+        {masquees} classe{masquees > 1 ? 's archivées sont masquées' : ' archivée est masquée'} par défaut.
+      </EmptyBlock>
     );
   } else if (classes.data.length === 0 && filtresActifs) {
     contenu = (
@@ -148,6 +171,14 @@ export default function ClassesAdminPage() {
       <>
         <p style={{ margin: '0 0 12px', fontSize: '13px', color: ADMIN_COLORS.textSecondary }} aria-live="polite">
           {classes.data.length} classe{classes.data.length > 1 ? 's' : ''} ou stage{classes.data.length > 1 ? 's' : ''}
+          {masquees > 0 && (
+            <>
+              {' '}· {masquees} archivée{masquees > 1 ? 's' : ''} masquée{masquees > 1 ? 's' : ''} ·{' '}
+              <AdminButton variant="secondary" size="sm" onClick={afficherArchivees}>
+                Afficher
+              </AdminButton>
+            </>
+          )}
         </p>
         {aPlanifier.length > 0 && (
           <Banner tone="warning">
@@ -300,8 +331,8 @@ export default function ClassesAdminPage() {
             label="Statut"
             value={filtres.statut}
             onChange={(v) => majFiltre('statut', v)}
-            placeholder="Tous les statuts"
-            options={optionsStatut(STATUTS_CLASSE)}
+            placeholder={PLACEHOLDER_STATUT_CLASSES}
+            options={OPTIONS_STATUT_CLASSES}
           />
         </FilterBar>
 

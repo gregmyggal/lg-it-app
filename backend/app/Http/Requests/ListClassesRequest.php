@@ -21,7 +21,8 @@ class ListClassesRequest extends FormRequest
             'cours_id' => ['sometimes', 'integer'],
             'type' => ['sometimes', Rule::in(Classe::TYPES)],
             'jour_semaine' => ['sometimes', 'integer', 'between:1,7'],
-            'statut' => ['sometimes', Rule::in(Classe::STATUTS)],
+            // CLS-09 : sans statut, les archivées sont exclues ; « toutes » les inclut.
+            'statut' => ['sometimes', Rule::in([...Classe::STATUTS, 'toutes'])],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
         ];

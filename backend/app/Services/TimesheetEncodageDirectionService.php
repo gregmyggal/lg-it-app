@@ -32,6 +32,7 @@ class TimesheetEncodageDirectionService
         [$debut, $fin] = TimesheetVersionService::bornes($annee, $mois);
 
         $sessions = CourseSession::query()
+            ->horsArchivesAVenir()
             ->whereBetween('date', [$debut, $fin])
             ->whereHas('sessionProfesseurs', fn ($l) => $l->where('professeur_id', $prof->id))
             ->with(['classe', 'classePeriode.cours', 'classePeriode.periode', 'sessionProfesseurs.professeur', 'timesheets' => fn ($t) => $t->where('professeur_id', $prof->id)->select('id', 'course_session_id', 'professeur_id')])
@@ -78,6 +79,7 @@ class TimesheetEncodageDirectionService
     {
         $compteur = collect();
         CourseSession::query()
+            ->horsArchivesAVenir()
             ->where('statut', '!=', CourseSession::STATUT_ANNULEE)
             ->whereBetween('date', [$debut, $fin])
             ->with(['sessionProfesseurs' => fn ($l) => $l->where('remplace', false), 'timesheets:id,course_session_id,professeur_id'])

@@ -78,6 +78,25 @@ export function libelleAnneeListe(annee) {
   return statut.discret ? annee.libelle : `${annee.libelle} (${statut.label.toLowerCase()})`;
 }
 
+/** Options d'un sélecteur d'année : les années archivées sont regroupées en bas (CLS-09). */
+export function optionsAnnees(annees) {
+  return annees.map((a) => ({
+    value: String(a.id),
+    label: libelleAnneeListe(a),
+    groupe: a.statut === 'archivee' ? 'Archivées' : undefined,
+  }));
+}
+
+/** CLS-09 : filtre Statut des classes. Sans valeur, l'API exclut les archivées. */
+export const STATUT_CLASSES_TOUTES = 'toutes';
+export const PLACEHOLDER_STATUT_CLASSES = 'Actives et terminées';
+export const OPTIONS_STATUT_CLASSES = [
+  { value: 'active', label: 'Actives' },
+  { value: 'terminee', label: 'Terminées' },
+  { value: 'archivee', label: 'Archivées' },
+  { value: STATUT_CLASSES_TOUTES, label: 'Toutes (archivées incluses)' },
+];
+
 /** Vrai si la classe est archivée (plus d'action « Archiver »). */
 export function estClasseArchivee(statut) {
   return getStatut(STATUTS_CLASSE, statut).archive === true;
@@ -85,6 +104,7 @@ export function estClasseArchivee(statut) {
 
 /** Valeur d'API à envoyer pour archiver une classe. */
 export const STATUT_CLASSE_ARCHIVEE = 'archivee';
+export const STATUT_CLASSE_ACTIVE = 'active';
 
 /** Vrai si supprimer une entrée de cette source la masque au lieu de l'effacer (règle FWB, cf. API). */
 export function estSourceMasquable(source) {

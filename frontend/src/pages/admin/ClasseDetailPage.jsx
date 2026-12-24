@@ -27,7 +27,7 @@ import { useToast } from '../../hooks/useToast';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import ModifierClasseModal from '../../components/classes/ModifierClasseModal';
 import { getErrorData, getErrorMessage, getStatus } from '../../api/errors';
-import { STATUTS_CLASSE, STATUT_CLASSE_ARCHIVEE, estClasseArchivee, estSessionBarree } from '../../utils/statuts';
+import { STATUTS_CLASSE, STATUT_CLASSE_ACTIVE, STATUT_CLASSE_ARCHIVEE, estClasseArchivee, estSessionBarree } from '../../utils/statuts';
 import { formatDate, formatDateCourte, jourDeClasseApres, libelleClasse } from '../../utils/dates';
 import { libelleSessionPhrase } from '../../utils/classes';
 import { ADMIN_COLORS, ADMIN_SPACING, ADMIN_TONES } from '../../styles/AdminDesignSystem';
@@ -167,6 +167,19 @@ export default function ClasseDetailPage() {
     }
   }
 
+  async function reactiver() {
+    setEnCours(true);
+    try {
+      await modifierClasse(c.id, { statut: STATUT_CLASSE_ACTIVE });
+      toast.success('Classe réactivée. Ses séances à venir sont de retour dans les plannings.');
+      recharger();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "La classe n'a pas pu être réactivée."));
+    } finally {
+      setEnCours(false);
+    }
+  }
+
   function apresSuppression(nbHeures) {
     toast.success(
       nbHeures > 0
@@ -279,6 +292,16 @@ export default function ClasseDetailPage() {
       />
 
       <AdminPageContent>
+        {estClasseArchivee(c.statut) && (
+          <Banner tone="info">
+            {estStage ? 'Ce stage est archivé' : 'Cette classe est archivée'} : ses séances à venir sans heures encodées sont masquées des plannings.{' '}
+            {c.can?.update && (
+              <AdminButton size="sm" variant="secondary" onClick={reactiver} loading={enCours}>
+                {estStage ? 'Réactiver le stage' : 'Réactiver la classe'}
+              </AdminButton>
+            )}
+          </Banner>
+        )}
         {alertes.length > 0 && (
           <Banner tone="warning" role="alert">
             <strong>
@@ -328,7 +351,7 @@ export default function ClasseDetailPage() {
           <ProfesseursClasseSection classe={c} titreClasse={titre} onChange={sessions.reload} />
         </div>
 
-        {estStage && <FichiersStage classeId={c.id} />}
+        <FichiersStage classeId={c.id} />
 
         {estStage && (c.periodes || [])[0] && (
           <PeriodeBloc

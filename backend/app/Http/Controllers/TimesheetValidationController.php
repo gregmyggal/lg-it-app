@@ -31,6 +31,7 @@ class TimesheetValidationController extends Controller
         $aujourdhui = $maintenant->copy()->startOfDay();
 
         $sessions = CourseSession::query()
+            ->horsArchivesAVenir()
             ->where('statut', '!=', CourseSession::STATUT_ANNULEE)
             // Terminée : date passée, ou aujourd'hui une fois l'heure de fin atteinte, ou statut « terminée ».
             ->where(fn ($q) => $q->where('date', '<', $aujourdhui->toDateString())

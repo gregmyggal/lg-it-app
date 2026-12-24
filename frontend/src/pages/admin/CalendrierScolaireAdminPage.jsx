@@ -20,7 +20,7 @@ import {
   SOURCES_CALENDRIER,
   estSourceMasquable,
   getStatut,
-  libelleAnneeListe,
+  optionsAnnees,
   optionsStatut,
 } from '../../utils/statuts';
 import { formatPlage } from '../../utils/dates';
@@ -274,7 +274,7 @@ export default function CalendrierScolaireAdminPage() {
             value={anneeId}
             onChange={changerAnnee}
             options={[
-              ...listeAnnees.map((a) => ({ value: String(a.id), label: libelleAnneeListe(a) })),
+              ...optionsAnnees(listeAnnees),
               { value: NOUVELLE_ANNEE, label: '＋ Nouvelle année scolaire…' },
             ]}
             disabled={annees.loading}

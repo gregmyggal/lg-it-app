@@ -26,6 +26,12 @@ export function FilterBar({ label, children }) {
   );
 }
 
+const option = (o) => (
+  <option key={o.value} value={o.value}>
+    {o.label}
+  </option>
+);
+
 /** Champ de filtre : libellé visible associé à une liste déroulante. */
 export function FilterField({ id: idProp, label, value, onChange, options, placeholder, disabled }) {
   const idAuto = useId();
@@ -61,10 +67,11 @@ export function FilterField({ id: idProp, label, value, onChange, options, place
         }}
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
+        {options.filter((o) => !o.groupe).map(option)}
+        {[...new Set(options.map((o) => o.groupe).filter(Boolean))].map((groupe) => (
+          <optgroup key={groupe} label={groupe}>
+            {options.filter((o) => o.groupe === groupe).map(option)}
+          </optgroup>
         ))}
       </select>
     </div>

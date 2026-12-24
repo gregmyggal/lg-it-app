@@ -13,6 +13,22 @@ export function useClasses(filtres, { enabled = true } = {}) {
   );
 }
 
+/** Écran « Classes » : la liste et le nombre de classes archivées masquées (CLS-09). */
+export function useListeClasses(filtres, { enabled = true } = {}) {
+  const params = Object.fromEntries(
+    Object.entries(filtres).filter(([, v]) => v !== '' && v !== null && v !== undefined),
+  );
+  return useApiQuery(
+    () =>
+      client.get('/classes', { params: { per_page: 100, ...params } }).then((res) => ({
+        classes: res.data.data,
+        masquees: res.data.meta?.archivees_masquees || 0,
+      })),
+    [JSON.stringify(params)],
+    { enabled },
+  );
+}
+
 export function useClasse(id) {
   return useApiQuery(() => client.get(`/classes/${id}`).then((res) => res.data.data), [id]);
 }

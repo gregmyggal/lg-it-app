@@ -22,12 +22,14 @@ class AccueilDirectionController extends Controller
         $demain = $maintenant->copy()->addDay();
 
         $seances = CourseSession::query()
+            ->horsArchivesAVenir()
             ->where('statut', '!=', CourseSession::STATUT_ANNULEE)
             ->whereBetween('date', [$maintenant->toDateString(), $demain->toDateString()])
             ->with(['classePeriode.cours', 'classePeriode.periode', 'sessionProfesseurs.professeur'])
             ->orderBy('date')->orderBy('heure_debut')->get();
 
         $sansProfesseur = CourseSession::query()
+            ->horsArchivesAVenir()
             ->where('statut', '!=', CourseSession::STATUT_ANNULEE)
             ->whereBetween('date', [$maintenant->toDateString(), $maintenant->copy()->addDays(7)->toDateString()])
             ->whereDoesntHave('sessionProfesseurs', fn ($l) => $l->where('remplace', false))
