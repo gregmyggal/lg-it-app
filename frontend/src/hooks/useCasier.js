@@ -30,7 +30,7 @@ export function ajouterMonFichier(jeton, fichier) {
   return client.post('/public/casier/fichiers', formData, entetes(jeton)).then((r) => r.data.data);
 }
 
-/** `{ seance, code, nb_deposants, enfants, images }` */
+/** `{ seance, code, nb_deposants, nb_hors_liste, enfants, images }` */
 export function useDepotEnfants(classeId) {
   return useApiQuery(() => client.get(`/classes/${classeId}/depot/enfants`).then((r) => r.data.data), [classeId], { enabled: Boolean(classeId) });
 }
@@ -50,5 +50,8 @@ export const supprimerEspace = (classeId, enfantId) => client.delete(`${base(cla
 export const supprimerEspaces = (classeId) => client.delete(`${base(classeId)}/espaces`).then((r) => r.data.data);
 export const apercuEspacesAnnee = (anneeId) => client.get(`/annees-scolaires/${anneeId}/espaces`).then((r) => r.data.data);
 export const supprimerEspacesAnnee = (anneeId) => client.delete(`/annees-scolaires/${anneeId}/espaces`).then((r) => r.data.data);
-export const verifierFichiers = (classeId, ids) => client.post(`${base(classeId)}/fichiers/verifier`, { fichier_ids: ids });
-export const attribuerFichier = (classeId, id, enfantId) => client.patch(`${base(classeId)}/fichiers/${id}`, { enfant_id: enfantId });
+/** `sansCasier` : choix explicite « visiteur » ; sinon le serveur ignore les travaux sans enfant. */
+export const verifierFichiers = (classeId, ids, sansCasier = false) =>
+  client.post(`${base(classeId)}/fichiers/verifier`, { fichier_ids: ids, sans_casier: sansCasier });
+/** `choix` : `{ enfant_id }` ou `{ nouveau_prenom }`, avec `aussi` : autres fichiers du même prénom. */
+export const attribuerFichier = (classeId, id, choix) => client.patch(`${base(classeId)}/fichiers/${id}`, choix);

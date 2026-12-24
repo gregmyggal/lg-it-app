@@ -25,6 +25,7 @@ class DepotFichierResource extends JsonResource
             'seance_numero' => $session?->seance_numero,
             'depose_par' => $this->deposePar?->name,
             'enfant_id' => $this->enfant_id,
+            'par_enfant' => (bool) $this->par_enfant,
             'valide' => $this->valide_le !== null,
             'depose_le' => $this->created_at?->toIso8601String(),
         ];

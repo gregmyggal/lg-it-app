@@ -29,7 +29,9 @@ class DepotEnfantsController extends Controller
         return response()->json(['data' => [
             'seance' => $session ? ['id' => $session->id, 'seance_numero' => $session->seance_numero, 'heure_fin' => substr($session->heure_fin, 0, 5)] : null,
             'code' => $ouverture ? $this->casiers->code($ouverture) : null,
-            'nb_deposants' => $deposants->unique(fn ($f) => $f->enfant_id ?? $f->libelle)->count(),
+            // « N sur M » porte sur la liste ; les enfants hors liste sont comptés à part.
+            'nb_deposants' => $deposants->whereNotNull('enfant_id')->unique('enfant_id')->count(),
+            'nb_hors_liste' => $deposants->whereNull('enfant_id')->unique('libelle')->count(),
             'enfants' => ClasseEnfant::where('classe_id', $classe->id)->orderBy('prenom')->orderBy('id')->get()
                 ->map(fn (ClasseEnfant $e) => [
                     'id' => $e->id, 'prenom' => $e->prenom, 'avatar' => config('depot.avatars')[$e->avatar] ?? '',
@@ -88,24 +90,43 @@ class DepotEnfantsController extends Controller
         return $this->etat($classe);
     }
 
-    /** Vérifie les fichiers indiqués (ids), qui deviennent partageables. */
+    /**
+     * Vérifie les fichiers indiqués (ids), qui deviennent partageables. DEP-04 : un travail d'enfant sans enfant de la
+     * liste est ignoré, sauf choix explicite `sans_casier` (visiteur).
+     */
     public function verifier(Request $request, Classe $classe): JsonResponse
     {
         Gate::authorize('deposer', $classe);
-        $ids = $request->validate(['fichier_ids' => ['required', 'array', 'min:1'], 'fichier_ids.*' => ['integer']])['fichier_ids'];
-        $this->fichiersDe($classe)->whereIn('id', $ids)->whereNull('valide_le')->update(['valide_le' => now()]);
+        $donnees = $request->validate([
+            'fichier_ids' => ['required', 'array', 'min:1'],
+            'fichier_ids.*' => ['integer'],
+            'sans_casier' => ['boolean'],
+        ]);
+        $this->fichiersDe($classe)->whereIn('id', $donnees['fichier_ids'])->whereNull('valide_le')
+            ->when(! ($donnees['sans_casier'] ?? false), fn ($q) => $q->where(fn ($q) => $q->where('par_enfant', false)->orWhereNotNull('enfant_id')))
+            ->update(['valide_le' => now()]);
 
         return response()->json(null, 204);
     }
 
-    /** Rattache à un enfant de la liste un fichier pas encore vérifié. */
+    /** Rattache un travail d'enfant à un enfant de la liste, existant ou ajouté à partir d'un prénom. */
     public function attribuer(Request $request, Classe $classe, DepotFichier $fichier): JsonResponse
     {
         Gate::authorize('deposer', $classe);
         abort_unless($fichier->espace->classe_id === $classe->id, 404);
-        abort_if($fichier->valide_le !== null, 422, 'Ce fichier est déjà vérifié.');
-        $id = $request->validate(['enfant_id' => ['required', Rule::exists('classe_enfants', 'id')->where('classe_id', $classe->id)]])['enfant_id'];
-        $fichier->update(['enfant_id' => $id, 'libelle' => ClasseEnfant::findOrFail($id)->libelle()]);
+        $donnees = $request->validate([
+            'enfant_id' => ['required_without:nouveau_prenom', 'prohibits:nouveau_prenom', Rule::exists('classe_enfants', 'id')->where('classe_id', $classe->id)],
+            'nouveau_prenom' => ['nullable', 'string', 'max:40'],
+            'aussi' => ['array', 'max:100'],
+            'aussi.*' => ['integer', 'distinct'],
+        ]);
+        $fichier = $this->casiers->rattacher(
+            $classe,
+            $fichier,
+            isset($donnees['enfant_id']) ? (int) $donnees['enfant_id'] : null,
+            $donnees['nouveau_prenom'] ?? null,
+            array_map('intval', $donnees['aussi'] ?? []),
+        );
 
         return (new DepotFichierResource($fichier))->response();
     }

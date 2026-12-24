@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Classe;
 use App\Models\ClasseEnfant;
 use App\Models\DepotFichier;
+use App\Models\DepotPartage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -191,6 +192,82 @@ class CasierEnfantsApiTest extends TestCase
         $this->patchJson($this->url("/fichiers/$id"), ['enfant_id' => $this->enfant()->id])->assertOk()->assertJsonPath('data.enfant_id', $this->enfant()->id);
     }
 
+    /** @return array<int, int> ids des fichiers déposés par un enfant hors liste */
+    private function deposerHorsListe(string $code, string $prenom = 'Tom', int $nombre = 1): array
+    {
+        $jeton = $this->postJson('/api/public/casier/hors-liste', ['prenom' => $prenom], ['X-Casier-Jeton' => $this->jetonCode($code)])->json('data.jeton');
+
+        return array_map(fn () => $this->deposer($jeton)->assertCreated()->json('data.id'), range(1, $nombre));
+    }
+
+    public function test_tout_verifier_ignore_les_fichiers_sans_enfant_sauf_choix_visiteur(): void
+    {
+        $code = $this->ouvrir();
+        $a = $this->deposer($this->identifier($this->jetonCode($code))->json('data.jeton'))->json('data.id');
+        [$t] = $this->deposerHorsListe($code);
+
+        $this->postJson($this->url('/fichiers/verifier'), ['fichier_ids' => [$a, $t]])->assertNoContent();
+        $this->assertNotNull(DepotFichier::find($a)->valide_le);
+        $this->assertNull(DepotFichier::find($t)->valide_le);
+
+        $this->postJson($this->url('/fichiers/verifier'), ['fichier_ids' => [$t], 'sans_casier' => true])->assertNoContent();
+        $this->assertNotNull(DepotFichier::find($t)->valide_le);
+        $this->postJson($this->url('/partages'), ['fichier_ids' => [$t]])->assertCreated();
+    }
+
+    public function test_un_lien_ne_melange_pas_un_enfant_hors_liste_et_un_autre(): void
+    {
+        $code = $this->ouvrir();
+        $a = $this->deposer($this->identifier($this->jetonCode($code))->json('data.jeton'))->json('data.id');
+        [$t] = $this->deposerHorsListe($code);
+        [$z] = $this->deposerHorsListe($code, 'Zoé');
+        $this->postJson($this->url('/fichiers/verifier'), ['fichier_ids' => [$a, $t, $z], 'sans_casier' => true])->assertNoContent();
+
+        $this->postJson($this->url('/partages'), ['fichier_ids' => [$a, $t]])->assertStatus(422);
+        $this->postJson($this->url('/partages'), ['fichier_ids' => [$t, $z]])->assertStatus(422);
+    }
+
+    public function test_un_fichier_visiteur_verifie_peut_etre_rattache_avec_les_autres_du_meme_prenom(): void
+    {
+        [$t1, $t2] = $this->deposerHorsListe($this->ouvrir(), 'Tom', 2);
+        $this->postJson($this->url('/fichiers/verifier'), ['fichier_ids' => [$t1], 'sans_casier' => true])->assertNoContent();
+        $lien = $this->postJson($this->url('/partages'), ['fichier_ids' => [$t1]])->assertCreated()->json('data.id');
+
+        $this->patchJson($this->url("/fichiers/$t1"), ['nouveau_prenom' => 'Tom', 'aussi' => [$t2]])->assertOk()->assertJsonPath('data.valide', true);
+
+        $tom = $this->enfant('Tom');
+        $this->assertSame([$tom->id, $tom->id], DepotFichier::orderBy('id')->pluck('enfant_id')->all());
+        $this->assertNotNull(DepotFichier::find($t2)->valide_le);
+        $this->assertSame($tom->libelle(), DepotPartage::find($lien)->libelle);
+        // Vérifié et rattaché : on ne change plus d'enfant.
+        $this->patchJson($this->url("/fichiers/$t1"), ['enfant_id' => $this->enfant()->id])->assertStatus(422);
+    }
+
+    public function test_rattachement_refuse_si_un_lien_contient_le_travail_d_un_autre(): void
+    {
+        [$t] = $this->deposerHorsListe($this->ouvrir());
+        $this->postJson($this->url('/fichiers/verifier'), ['fichier_ids' => [$t], 'sans_casier' => true])->assertNoContent();
+        $lien = DepotPartage::find($this->postJson($this->url('/partages'), ['fichier_ids' => [$t]])->assertCreated()->json('data.id'));
+        // Lien mélangé hérité d'avant DEP-04.
+        $autre = DepotFichier::find($t)->replicate();
+        $autre->fill(['chemin' => 'depots/autre.png', 'enfant_id' => $this->enfant('Noah')->id])->save();
+        $lien->fichiers()->attach($autre->id);
+
+        $this->patchJson($this->url("/fichiers/$t"), ['nouveau_prenom' => 'Tom'])->assertStatus(422);
+        $this->assertNull(DepotFichier::find($t)->enfant_id);
+        $this->assertSame(0, ClasseEnfant::where('prenom', 'Tom')->count());
+    }
+
+    public function test_le_compteur_separe_les_enfants_hors_liste(): void
+    {
+        $code = $this->ouvrir();
+        $this->deposer($this->identifier($this->jetonCode($code))->json('data.jeton'))->assertCreated();
+        $this->deposerHorsListe($code, 'Tom', 2);
+
+        $this->getJson($this->url('/enfants'))->assertOk()
+            ->assertJsonPath('data.nb_deposants', 1)->assertJsonPath('data.nb_hors_liste', 1);
+    }
+
     public function test_le_jeton_du_code_seul_ne_permet_pas_de_deposer(): void
     {
         $this->deposer($this->jetonCode($this->ouvrir()))->assertStatus(410);
@@ -210,6 +287,7 @@ class CasierEnfantsApiTest extends TestCase
         $this->getJson($this->url('/enfants'))->assertForbidden();
         $this->postJson($this->url('/ouverture'))->assertForbidden();
         $this->postJson($this->url('/enfants/'.$this->enfant()->id.'/reinitialiser'))->assertForbidden();
+        $this->postJson($this->url('/fichiers/verifier'), ['fichier_ids' => [1], 'sans_casier' => true])->assertForbidden();
     }
 
     public function test_la_liste_des_enfants_est_purgee_apres_la_classe(): void

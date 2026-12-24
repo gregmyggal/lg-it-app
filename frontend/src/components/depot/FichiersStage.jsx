@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { PartagerModal, PartagesTab } from './PartagesStage';
 import AdminButton from '../AdminButton';
 import AdminModal from '../AdminModal';
+import RattacherModal from './RattacherModal';
 import Banner from '../ui/Banner';
 import { Section } from '../ui/Card';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../ui/DataStates';
@@ -37,6 +38,12 @@ function seanceCourante(seances) {
   return seances.filter((s) => s.date <= aujourdhui).at(-1)?.id ?? '';
 }
 
+/** Travail d'enfant sans enfant de la liste : « ❓ Tom » (hors liste) ou enfant retiré depuis. */
+const sansEnfant = (f) => f.par_enfant && !f.enfant_id;
+
+/** Libellé « ❓ Tom » → « Tom ». */
+const prenomDe = (f) => (f.libelle || '').replace(/^\S+\s+/, '');
+
 /**
  * DEP-01/02 — Section « Fichiers » d'un stage ou d'un cours : réalisations des enfants, groupées par libellé,
  * dépôt dans l'ensemble ou une séance, envoi aux parents. Direction et professeurs de la classe.
@@ -57,16 +64,30 @@ export default function FichiersStage({ classeId }) {
   const estStage = depot.data?.meta?.type_classe === 'stage';
   const conservation = depot.data?.meta?.conservation_jours;
   const aVerifier = fichiers.filter((f) => !f.valide);
-  const enfants = useDepotEnfants(classeId).data?.enfants || [];
+  const depotEnfants = useDepotEnfants(classeId);
+  const enfants = depotEnfants.data?.enfants || [];
+  const [demande, setDemande] = useState(null); // choix « Qui est-ce ? » à confirmer
+  const nbSansEnfant = aVerifier.filter(sansEnfant).length;
+  const verifiablesEnLot = aVerifier.filter((f) => !sansEnfant(f));
 
   async function agir(action, succes) {
     try {
       await action();
       toast.success(succes);
       depot.reload();
+      return true;
     } catch (err) {
       toast.error(getErrorMessage(err));
+      return false;
     }
+  }
+
+  function choisirEnfant(fichier, choix) {
+    const prenom = prenomDe(fichier);
+    const autres = fichiers.filter((f) => f.id !== fichier.id && sansEnfant(f) && f.libelle === fichier.libelle);
+    if (choix === 'visiteur') setDemande({ type: 'visiteur', fichier, autres: [] });
+    else if (choix === 'ajouter') setDemande({ type: 'rattacher', fichier, prenom, autres });
+    else setDemande({ type: 'rattacher', fichier, enfant: enfants.find((x) => x.id === Number(choix)), autres });
   }
 
   const visibles = useMemo(
@@ -160,8 +181,18 @@ export default function FichiersStage({ classeId }) {
       )}
 
       {onglet === 'fichiers' && aVerifier.length > 0 && (
-        <Banner tone="warning" actions={<AdminButton size="sm" onClick={() => agir(() => verifierFichiers(classeId, aVerifier.map((f) => f.id)), 'Fichiers vérifiés.')}>Tout vérifier</AdminButton>}>
-          <strong>{aVerifier.length} fichier{aVerifier.length > 1 ? 's' : ''} à vérifier</strong> avant de pouvoir les envoyer aux parents.
+        <Banner
+          tone="warning"
+          actions={
+            verifiablesEnLot.length > 0 && (
+              <AdminButton size="sm" onClick={() => agir(() => verifierFichiers(classeId, verifiablesEnLot.map((f) => f.id)), 'Fichiers vérifiés.')}>
+                Tout vérifier{nbSansEnfant > 0 ? ` (${verifiablesEnLot.length})` : ''}
+              </AdminButton>
+            )
+          }
+        >
+          <strong>{aVerifier.length} fichier{aVerifier.length > 1 ? 's' : ''} à vérifier</strong>
+          {nbSansEnfant > 0 ? `, dont ${nbSansEnfant} sans enfant : choisissez qui c'est.` : ' avant de pouvoir les envoyer aux parents.'}
         </Banner>
       )}
 
@@ -247,24 +278,29 @@ export default function FichiersStage({ classeId }) {
                         <div style={{ fontSize: '12px', color: ADMIN_COLORS.textSecondary }}>
                           {libellePortee(f, estStage)} · {formatTaille(f.taille)} · déposé le {formatDateCourte(f.depose_le.slice(0, 10))}
                           {f.depose_par ? ` par ${f.depose_par}` : ' par l\'enfant'}
-                          {!f.valide && <strong> · À vérifier</strong>}
+                          {!f.valide && <strong> · À vérifier{sansEnfant(f) ? ' · Pas dans la liste' : ''}</strong>}
+                          {f.valide && sansEnfant(f) && ' · Sans casier'}
                         </div>
                       </div>
-                      <div style={{ display: 'flex', gap: ADMIN_SPACING.sm }}>
-                        {!f.valide && !f.enfant_id && enfants.length > 0 && (
+                      <div style={{ display: 'flex', gap: ADMIN_SPACING.sm, flexWrap: 'wrap' }}>
+                        {sansEnfant(f) && (
                           <select
-                            aria-label={`Attribuer ${f.nom} à un enfant`}
+                            aria-label={`${f.valide ? 'Rattacher' : 'Qui est-ce ?'} ${f.nom}`}
                             value=""
-                            onChange={(e) => agir(() => attribuerFichier(classeId, f.id, Number(e.target.value)), 'Fichier attribué.')}
-                            style={{ minHeight: '36px' }}
+                            onChange={(e) => choisirEnfant(f, e.target.value)}
+                            style={{ minHeight: '44px', flex: '1 1 100%', maxWidth: '100%' }}
                           >
-                            <option value="" disabled>Attribuer à…</option>
+                            <option value="" disabled>{f.valide ? 'Rattacher à…' : 'Qui est-ce ?'}</option>
                             {enfants.map((x) => (
                               <option key={x.id} value={x.id}>{x.avatar} {x.prenom}</option>
                             ))}
+                            <option value="ajouter">
+                              + Ajouter {enfants.some((x) => x.prenom === prenomDe(f)) ? 'un autre ' : ''}« {prenomDe(f)} » à la liste
+                            </option>
+                            {!f.valide && <option value="visiteur">Visiteur : ne pas l'ajouter</option>}
                           </select>
                         )}
-                        {!f.valide && (
+                        {!f.valide && !sansEnfant(f) && (
                           <AdminButton size="sm" onClick={() => agir(() => verifierFichiers(classeId, [f.id]), 'Fichier vérifié.')} aria-label={`Vérifier ${f.nom}`}>
                             Vérifier
                           </AdminButton>
@@ -296,6 +332,19 @@ export default function FichiersStage({ classeId }) {
             <AdminButton size="sm" onClick={() => partager(fichiers.filter((f) => selection.has(f.id)))}>Partager à un parent</AdminButton>
           </span>
         </div>
+      )}
+
+      {demande && (
+        <RattacherModal
+          demande={demande}
+          onClose={() => setDemande(null)}
+          onRattacher={async (fichier, choix) => {
+            const ok = await agir(() => attribuerFichier(classeId, fichier.id, choix), 'Fichier rattaché.');
+            if (ok) depotEnfants.reload();
+            return ok;
+          }}
+          onVisiteur={(fichier) => agir(() => verifierFichiers(classeId, [fichier.id], true), 'Fichier vérifié.')}
+        />
       )}
 
       {aPartager && (

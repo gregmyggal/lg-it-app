@@ -18,6 +18,19 @@ class DepotFichier extends Model
         return ['taille' => 'integer', 'valide_le' => 'datetime', 'par_enfant' => 'boolean'];
     }
 
+    /**
+     * DEP-04 : à qui est ce travail ? Enfant de la liste, sinon prénom saisi par un enfant hors liste.
+     * Null pour les fichiers déposés par l'équipe.
+     */
+    public function proprietaire(): ?string
+    {
+        if ($this->enfant_id !== null) {
+            return 'enfant:'.$this->enfant_id;
+        }
+
+        return $this->par_enfant ? 'prenom:'.mb_strtolower((string) $this->libelle) : null;
+    }
+
     public function espace(): BelongsTo
     {
         return $this->belongsTo(DepotEspace::class, 'depot_espace_id');

@@ -101,7 +101,7 @@ export default function DepotEnfantsPage() {
                 <p style={{ fontSize: 20 }}>Va sur <strong>{window.location.host}/casier</strong> et tape ce code</p>
                 <p style={{ fontSize: 'clamp(44px, 12vw, 96px)', fontWeight: 800, letterSpacing: 8, margin: 0 }}>{data.code}</p>
                 <p role="status">
-                  <strong>{data.nb_deposants} enfant{data.nb_deposants > 1 ? 's' : ''} sur {data.enfants.length}</strong> ont déposé · Fermeture à {data.seance?.heure_fin}
+                  <strong>{data.nb_deposants} enfant{data.nb_deposants > 1 ? 's' : ''} sur {data.enfants.length}</strong> ont déposé{data.nb_hors_liste > 0 && ` · ${data.nb_hors_liste} hors liste`} · Fermeture à {data.seance?.heure_fin}
                 </p>
                 <div style={{ display: 'flex', gap: ADMIN_SPACING.md, justifyContent: 'center', flexWrap: 'wrap' }}>
                   <AdminButton variant="danger" onClick={() => agir(() => fermerDepot(id), 'Dépôt fermé.')} loading={occupe}>Fermer le dépôt</AdminButton>

@@ -35,7 +35,7 @@ class DepotPartageService
         if ($fichiers->contains(fn (DepotFichier $f) => $f->valide_le === null)) {
             throw ValidationException::withMessages(['fichier_ids' => 'Vérifiez ces fichiers avant de les envoyer.']);
         }
-        if ($fichiers->pluck('enfant_id')->filter()->unique()->count() > 1) {
+        if ($fichiers->map(fn (DepotFichier $f) => $f->proprietaire())->filter()->unique()->count() > 1) {
             throw ValidationException::withMessages(['fichier_ids' => 'Un lien ne peut pas mélanger les travaux de deux enfants.']);
         }
 

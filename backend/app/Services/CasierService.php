@@ -8,6 +8,7 @@ use App\Models\CourseSession;
 use App\Models\DepotEspace;
 use App\Models\DepotFichier;
 use App\Models\DepotOuverture;
+use App\Models\DepotPartage;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
@@ -55,17 +56,72 @@ class CasierService
         return Crypt::decryptString($ouverture->code_chiffre);
     }
 
-    /** @param  array<int, string>  $prenoms */
-    public function ajouter(Classe $classe, array $prenoms): void
+    /**
+     * @param  array<int, string>  $prenoms
+     * @return array<int, ClasseEnfant>
+     */
+    public function ajouter(Classe $classe, array $prenoms): array
     {
-        DB::transaction(function () use ($classe, $prenoms) {
+        return DB::transaction(function () use ($classe, $prenoms) {
+            $ajoutes = [];
             $avatars = array_keys(config('depot.avatars'));
             foreach ($prenoms as $prenom) {
                 $pris = ClasseEnfant::where('classe_id', $classe->id)->pluck('avatar')->countBy();
                 // L'avatar le moins utilisé de la classe : deux « Léa » n'ont jamais le même tant qu'il en reste.
                 $avatar = collect($avatars)->sortBy(fn ($a) => $pris->get($a, 0))->first();
-                ClasseEnfant::create(['classe_id' => $classe->id, 'prenom' => $prenom, 'avatar' => $avatar]);
+                $ajoutes[] = ClasseEnfant::create(['classe_id' => $classe->id, 'prenom' => $prenom, 'avatar' => $avatar]);
             }
+
+            return $ajoutes;
+        });
+    }
+
+    /**
+     * DEP-04 : rattache un travail d'enfant (et les autres du même prénom hors liste) à un enfant de la liste,
+     * existant ou créé à partir de son prénom. Le rattachement vaut vérification.
+     *
+     * @param  array<int, int>  $aussi  autres fichiers hors liste du même prénom
+     */
+    public function rattacher(Classe $classe, DepotFichier $fichier, ?int $enfantId, ?string $nouveauPrenom, array $aussi): DepotFichier
+    {
+        return DB::transaction(function () use ($classe, $fichier, $enfantId, $nouveauPrenom, $aussi) {
+            Classe::whereKey($classe->id)->lockForUpdate()->first();
+            $fichier->refresh();
+            if (! $fichier->par_enfant) {
+                throw ValidationException::withMessages(['fichier' => 'Seul un travail déposé par un enfant peut être rattaché.']);
+            }
+            if ($fichier->enfant_id !== null && $fichier->valide_le !== null) {
+                throw ValidationException::withMessages(['fichier' => 'Ce fichier est déjà vérifié.']);
+            }
+
+            $autres = DepotFichier::whereIn('id', array_diff($aussi, [$fichier->id]))
+                ->whereHas('espace', fn ($q) => $q->where('classe_id', $classe->id))
+                ->where('par_enfant', true)->whereNull('enfant_id')->where('libelle', $fichier->libelle)->get();
+            if ($autres->count() !== count(array_diff($aussi, [$fichier->id]))) {
+                throw ValidationException::withMessages(['aussi' => 'La liste des fichiers a changé. Rechargez la page.']);
+            }
+            $fichiers = $autres->prepend($fichier);
+
+            $enfant = $enfantId !== null ? ClasseEnfant::findOrFail($enfantId) : $this->ajouter($classe, [$nouveauPrenom])[0];
+
+            // Un lien, même expiré ou révoqué (il est régénérable), ne doit pas réunir deux enfants.
+            $ids = $fichiers->pluck('id');
+            $partages = DepotPartage::whereHas('fichiers', fn ($q) => $q->whereIn('depot_fichiers.id', $ids))->with('fichiers')->get();
+            $melange = $partages->contains(fn (DepotPartage $p) => $p->fichiers->whereNotIn('id', $ids)
+                ->contains(fn (DepotFichier $f) => ! in_array($f->proprietaire(), [null, 'enfant:'.$enfant->id], true)));
+            if ($melange) {
+                throw ValidationException::withMessages(['fichier' => 'Ce fichier est dans un lien avec le travail d\'un autre enfant. Supprimez le fichier ou déposez-le à nouveau.']);
+            }
+
+            foreach ($fichiers as $f) {
+                $f->update(['enfant_id' => $enfant->id, 'libelle' => $enfant->libelle(), 'valide_le' => $f->valide_le ?? now()]);
+            }
+            foreach ($partages as $partage) {
+                $libelles = $partage->fichiers()->pluck('libelle')->unique();
+                $partage->update(['libelle' => $libelles->count() === 1 ? $libelles->first() : null]);
+            }
+
+            return $fichier;
         });
     }
 
